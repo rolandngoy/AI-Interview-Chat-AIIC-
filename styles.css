@@ -946,3 +946,7 @@ body.co-app { --ca-nav: #0B0F20; --ca-side: #0E1228; --ca-main: #F3F4FB; --ca-in
 .ca-score, .ca-status, .ca-date { white-space: nowrap; }
 
 @media (max-width: 900px) { .ca-sidenav { min-width: 0; max-width: 100%; } }
+
+/* Home page: "For companies" section */
+.section-companies .body-lg { max-width: 720px; margin-top: 20px; }
+.section-companies .feature-list { margin-top: 56px; }
