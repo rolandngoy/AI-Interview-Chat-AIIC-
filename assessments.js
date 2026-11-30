@@ -34,9 +34,22 @@
     return s.slice(0, 4) + '-' + s.slice(4);
   }
 
+  // Company profile: companies/{uid} = { name, logo (small data URL, optional), createdAt }.
+  // Email/password company accounts are recognised by having this document; Google accounts work without it.
+  let companyProfile = null;
+  async function loadCompany(uid) {
+    try { const s = await db().collection('companies').doc(uid).get(); companyProfile = s.exists ? s.data() : null; }
+    catch (e) { companyProfile = null; }
+    return companyProfile;
+  }
+  async function saveCompany(uid, data) { await db().collection('companies').doc(uid).set(data); companyProfile = data; }
+  const getCompany = () => companyProfile;
+
   const isCompanyUser = () => {
     const fb = window.AIIC_AUTH && AIIC_AUTH.auth && AIIC_AUTH.auth.currentUser;
-    return !!fb && fb.providerData.some((p) => p.providerId === 'microsoft.com' || p.providerId === 'google.com' || String(p.providerId).indexOf('oidc.') === 0);
+    if (!fb) return false;
+    if (companyProfile) return true;
+    return fb.providerData.some((p) => p.providerId === 'microsoft.com' || p.providerId === 'google.com' || String(p.providerId).indexOf('oidc.') === 0);
   };
 
   /* ---------- company side ---------- */
@@ -137,7 +150,7 @@
 
   window.AIIC_ASSESS = {
     CODE_RE: CODE_RE, normCode: normCode, normEmail: normEmail, parseEmails: parseEmails, randomCode: randomCode, newId: newId, listCodes: listCodes, syncCodes: syncCodes,
-    isCompanyUser: isCompanyUser, listMine: listMine, create: create, update: update, remove: remove,
+    isCompanyUser: isCompanyUser, loadCompany: loadCompany, saveCompany: saveCompany, getCompany: getCompany, listMine: listMine, create: create, update: update, remove: remove,
     sessionsFor: sessionsFor, resetSession: resetSession, open: open, saveSession: saveSession
   };
 })();

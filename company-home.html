@@ -30,6 +30,7 @@
       <button type="button" class="ca-tab is-soon" disabled title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </nav>
     <div class="ca-user hidden" id="caUser">
+      <div class="ca-user-logo hidden" id="caUserLogo" aria-hidden="true"></div>
       <div class="ca-user-text"><strong id="caUserName"></strong><span>Company Admin</span></div>
       <div class="profile hidden" id="profileMenu"></div>
     </div>
@@ -37,17 +38,17 @@
 
   <p class="login-msg center ca-loading" id="cLoading">Loading…</p>
 
-  <!-- Signed in, but not with Microsoft or Google -->
+  <!-- Signed in, but not with a company account -->
   <section id="cNotCompany" class="hidden co-center ca-center">
     <h1 class="login-title">Company tools</h1>
-    <p class="body-lg center">Company tools need a Microsoft or Google log in. Log out, then use “Sign in with Microsoft” or “Sign in with Google” on the Company page.</p>
+    <p class="body-lg center">Company tools need a company account. Log out, then log in or create a company account on the Company page.</p>
     <button type="button" class="btn btn-teal btn-md" id="cSwitch">Log out and go to Company log in</button>
   </section>
 
   <div class="ca-shell hidden" id="caShell">
     <aside class="ca-side" aria-label="Company navigation">
       <div class="ca-company">
-        <div class="ca-company-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1M3 21h18"/></svg></div>
+        <div class="ca-company-icon" id="caLogo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1M3 21h18"/></svg></div>
         <div><strong id="caCompany">Your company</strong><span>Company Account</span></div>
       </div>
       <nav class="ca-sidenav">

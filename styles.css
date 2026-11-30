@@ -950,3 +950,13 @@ body.co-app { --ca-nav: #0B0F20; --ca-side: #0E1228; --ca-main: #F3F4FB; --ca-in
 /* Home page: "For companies" section */
 .section-companies .body-lg { max-width: 720px; margin-top: 20px; }
 .section-companies .feature-list { margin-top: 56px; }
+
+/* Company name and logo on the dashboard */
+.ca-company-icon { overflow: hidden; flex: none; }
+.ca-company-icon.has-logo { background: #FFFFFF; }
+.ca-company-icon img, .ca-user-logo img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ca-company-icon.is-initial, .ca-user-logo.is-initial { background: linear-gradient(135deg, #5B45E6, #7B63FF); color: #FFFFFF; font: 600 20px var(--display); }
+.ca-user-logo { width: 40px; height: 40px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: #202748; flex: none; }
+.ca-user-logo.has-logo { background: #FFFFFF; }
+.ca-user-logo.is-initial { font-size: 17px; }
+.ca-user-logo.hidden { display: none; }

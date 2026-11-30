@@ -2,9 +2,27 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    // Companies are the accounts that signed in with Microsoft or Google on the Company page.
-    // Email/password accounts (not email-verified) and pre-assessment candidates ('custom') are not companies.
-    function isCompany() { return signedIn() && request.auth.token.firebase.sign_in_provider in ['microsoft.com', 'google.com'] || (signedIn() && request.auth.token.firebase.sign_in_provider.matches('^oidc[.].*')); }
+    // Companies are accounts made with "Create account" on the Company page (they have a companies/{uid} document)
+    // or that signed in with Google (or the older Microsoft/OIDC sign-in) there.
+    // Practice-interview accounts and pre-assessment candidates ('custom') are not companies.
+    function hasCompanyDoc() { return exists(/databases/$(database)/documents/companies/$(request.auth.uid)); }
+    function isCompany() {
+      return signedIn() && (request.auth.token.firebase.sign_in_provider in ['microsoft.com', 'google.com']
+        || request.auth.token.firebase.sign_in_provider.matches('^oidc[.].*')
+        || hasCompanyDoc());
+    }
+
+    // The company's name and logo. Only its owner reads or writes it; candidates never can.
+    match /companies/{uid} {
+      function validCompany(d) {
+        return d.keys().hasOnly(['name', 'logo', 'createdAt'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && (!('logo' in d) || (d.logo is string && d.logo.size() <= 80000));
+      }
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider != 'custom' && validCompany(request.resource.data);
+    }
     // Pre-assessment candidates sign in with a server-issued custom token (see api/src/candidate.js) that carries
     // the invited email and the one code they may use. Everyone else has a normal verified-provider email.
     function myEmail() { return ('candEmail' in request.auth.token ? request.auth.token.candEmail : request.auth.token.email).lower(); }

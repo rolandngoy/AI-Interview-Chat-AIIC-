@@ -76,15 +76,9 @@ Accounts and practice history are stored in Firebase so they follow users across
 4. **Build → Firestore Database → Create database.** Then open the **Rules** tab and paste the contents of `firestore.rules`.
 5. **Project settings → Your apps → Web (`</>`).** Register an app and copy the config values into `config.js`.
 
-### Microsoft sign-in (Company page)
+### Company accounts (Company page)
 
-The Company page (`company.html`) logs in with Microsoft or Google. Google is already enabled for the site; Microsoft needs this one-time setup:
-
-1. In the [Azure portal](https://portal.azure.com): **Microsoft Entra ID → App registrations → New registration.** Choose "Accounts in any organizational directory and personal Microsoft accounts". Under **Redirect URI** pick *Web* and paste the redirect URL Firebase shows in step 3 below (it looks like `https://YOUR-PROJECT.firebaseapp.com/__/auth/handler`).
-2. In that app, **Certificates & secrets → New client secret.** Copy the secret *value*. Also copy the **Application (client) ID** from the Overview page.
-3. In Firebase: **Authentication → Sign-in method → Add new provider → Microsoft.** Paste the client ID and client secret, copy the redirect URL it shows into step 1 if you have not yet, and save.
-
-The client secret goes only into the Firebase console, never into this repo.
+The Company page (`company.html`) has **Log in** and **Create account** (email and password), plus Google. Creating an account asks for the company name (and an optional logo); they are saved in `companies/{uid}` in Firestore and shown on the company dashboard. Email/password accounts count as companies only when that document exists, so **publish the updated `firestore.rules`** (it adds the `companies` rule). Email/Password sign-in must be enabled in Firebase (Authentication → Sign-in method), which the practice login already needs. The Microsoft button was removed.
 
 ### Company pre-assessments
 
@@ -97,7 +91,7 @@ Candidates open `pre-assessment.html`, type the invited email and their personal
 
 Who can do what is enforced by `firestore.rules`, so **paste the updated rules into Firestore → Rules and publish them** whenever they change:
 
-- Only Microsoft and Google sign-ins can create pre-assessments (email/password accounts and candidates cannot), and only the company that created one can see, edit or delete it and its sessions.
+- Only company accounts (made on the Company page) and Google sign-ins can create pre-assessments (practice accounts and candidates cannot), and only the company that created one can see, edit or delete it and its sessions.
 - A candidate's token carries their invited email and the one pre-assessment (internal id) their code belongs to, so they can only open that pre-assessment and only their own session.
 - A finished session can be updated for 2 hours (so the AI grades can be saved) and is then locked.
 

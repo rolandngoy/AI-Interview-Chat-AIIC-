@@ -1,5 +1,5 @@
 /* =========================================================
-   AI Interview Chat — company dashboard (after a Microsoft or Google log in)
+   AI Interview Chat — company dashboard (after a company log in)
    - create pre-assessments: the questions and the candidate emails; each candidate gets their own code
    - review each candidate's interview: answers, grades and AI feedback
    ========================================================= */
@@ -335,7 +335,34 @@
   // Redraws everything that depends on the interviews, codes and sessions.
   function renderAll() {
     renderStats(); renderList(); renderDashTable(); renderParticipants();
-    $('caCompany').textContent = (mine[0] && mine[0].company) || (user && user.name ? user.name + '\'s company' : 'Your company');
+    $('caCompany').textContent = companyName();
+  }
+
+  // The company's name and logo (from its account), shown in the sidebar and the top bar.
+  const companyName = () => { const p = A.getCompany(); return (p && p.name) || (mine[0] && mine[0].company) || (user && user.name ? user.name + '\'s company' : 'Your company'); };
+  function paintLogo(box, small) {
+    const p = A.getCompany();
+    box.textContent = '';
+    box.classList.remove('hidden');
+    if (p && p.logo) {
+      const img = el('img'); img.src = p.logo; img.alt = ''; box.appendChild(img);
+      box.classList.add('has-logo');
+    } else if (!small && !p) {
+      return false; // keep the default building icon
+    } else {
+      box.classList.remove('has-logo');
+      box.textContent = (companyName().trim()[0] || '?').toUpperCase();
+      box.classList.add('is-initial');
+    }
+    return true;
+  }
+  function renderBrand() {
+    const name = companyName();
+    $('caCompany').textContent = name;
+    $('caUserName').textContent = name;
+    const big = $('caLogo');
+    if (A.getCompany()) { big.textContent = ''; paintLogo(big, false); }
+    paintLogo($('caUserLogo'), true);
   }
   const renderSide = renderAll; // older call sites
 
@@ -508,7 +535,7 @@
     $('eMsg').textContent = '';
     $('eHeading').textContent = a ? 'Edit interview' : 'New interview';
     const last = mine[0];
-    form.elements.company.value = a ? a.company : (last ? last.company : '');
+    form.elements.company.value = a ? a.company : (last ? last.company : (A.getCompany() ? A.getCompany().name : ''));
     form.elements.title.value = a ? a.title : '';
     form.elements.role.value = a ? a.role : '';
     form.elements.candidates.value = a ? a.candidates.join('\n') : '';
@@ -722,12 +749,14 @@
     AIIC_AUTH.signOut().then(() => { window.location.href = '/company'; });
   });
 
-  AIIC_AUTH.ready.then(function () {
+  AIIC_AUTH.ready.then(async function () {
     user = AIIC_AUTH.getUser();
     if (!user) return; // auth.js sends signed-out visitors to the company log in
+    await A.loadCompany(user.uid);
     if (!A.isCompanyUser()) { show('cNotCompany'); return; }
-    $('dName').textContent = (user.name || '').split(' ')[0] || 'there';
-    $('caUserName').textContent = user.name || user.email || '';
+    const prof = A.getCompany();
+    $('dName').textContent = (prof && prof.name) || (user.name || '').split(' ')[0] || 'there';
+    renderBrand();
     loadList('cDashView');
   });
 })();
