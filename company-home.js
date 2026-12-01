@@ -757,6 +757,14 @@
     const prof = A.getCompany();
     $('dName').textContent = (prof && prof.name) || (user.name || '').split(' ')[0] || 'there';
     renderBrand();
+    // Accounts made before logos were found automatically: look it up once and keep it.
+    if (prof && !prof.logo && !prof.logoTried) {
+      A.findLogo(prof.name).then(function (logo) {
+        const next = Object.assign({}, prof, { logoTried: true });
+        if (logo) next.logo = logo;
+        return A.saveCompany(user.uid, next).then(renderBrand);
+      }).catch(function () {});
+    }
     loadList('cDashView');
   });
 })();

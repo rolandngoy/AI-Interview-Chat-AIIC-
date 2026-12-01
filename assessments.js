@@ -45,6 +45,23 @@
   async function saveCompany(uid, data) { await db().collection('companies').doc(uid).set(data); companyProfile = data; }
   const getCompany = () => companyProfile;
 
+  // Asks the server (AI + favicon service) for the company's logo. Resolves to a data URL, or '' if none was found.
+  async function findLogo(name) {
+    try {
+      const fb = AIIC_AUTH.auth.currentUser;
+      if (!fb) return '';
+      const res = await fetch('/api/company-logo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-firebase-token': await fb.getIdToken() },
+        body: JSON.stringify({ name: name }),
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!res.ok) return '';
+      const data = await res.json();
+      return typeof data.logo === 'string' && /^data:image\//.test(data.logo) ? data.logo : '';
+    } catch (e) { return ''; }
+  }
+
   const isCompanyUser = () => {
     const fb = window.AIIC_AUTH && AIIC_AUTH.auth && AIIC_AUTH.auth.currentUser;
     if (!fb) return false;
@@ -150,7 +167,7 @@
 
   window.AIIC_ASSESS = {
     CODE_RE: CODE_RE, normCode: normCode, normEmail: normEmail, parseEmails: parseEmails, randomCode: randomCode, newId: newId, listCodes: listCodes, syncCodes: syncCodes,
-    isCompanyUser: isCompanyUser, loadCompany: loadCompany, saveCompany: saveCompany, getCompany: getCompany, listMine: listMine, create: create, update: update, remove: remove,
+    isCompanyUser: isCompanyUser, loadCompany: loadCompany, saveCompany: saveCompany, findLogo: findLogo, getCompany: getCompany, listMine: listMine, create: create, update: update, remove: remove,
     sessionsFor: sessionsFor, resetSession: resetSession, open: open, saveSession: saveSession
   };
 })();

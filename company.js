@@ -1,8 +1,8 @@
 /* =========================================================
    AI Interview Chat — company log in and create account
    - Log in with email and password (or Google).
-   - Create account: company name, optional logo, email and password. The name and logo are saved
-     in Firestore (companies/{uid}) and shown on the company dashboard.
+   - Create account: company name, email and password. The name is saved, and the logo is found
+     automatically (AI + favicon service), in Firestore (companies/{uid}) and shown on the company dashboard.
    ========================================================= */
 (function () {
   'use strict';
@@ -65,31 +65,6 @@
     }
   }
 
-  // Shrinks the chosen logo to a small data URL so it can live in the company's Firestore document.
-  function readLogo(file) {
-    return new Promise(function (resolve, reject) {
-      if (!file) return resolve('');
-      if (!/^image\//.test(file.type)) return reject(new Error('Choose an image file for the logo (PNG, JPG, WebP or GIF).'));
-      if (file.size > 8 * 1024 * 1024) return reject(new Error('That logo file is too large. Use one under 8 MB.'));
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        for (const max of [192, 128, 96]) {
-          const k = Math.min(1, max / Math.max(img.width, img.height));
-          const c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          const out = c.toDataURL('image/png');
-          if (out.length <= 70000) return resolve(out);
-        }
-        reject(new Error('That logo is too detailed to save. Try a simpler or smaller image.'));
-      };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('That image could not be read. Try a PNG or JPG.')); };
-      img.src = url;
-    });
-  }
-
   // After any log in: only company accounts may continue.
   async function finishLogin(fb) {
     await A.loadCompany(fb.uid);
@@ -137,12 +112,12 @@
     if (pw.length < 8) { msg.textContent = 'Use a password of at least 8 characters.'; return; }
     if (pw !== f.confirm.value) { msg.textContent = 'Passwords do not match.'; return; }
     run(async function () {
-      let logo = '';
-      try { logo = await readLogo(f.logo.files[0]); } catch (err) { err.userMessage = err.message; throw err; }
       const cred = await auth.createUserWithEmailAndPassword(f.email.value.trim(), pw);
       try {
         await cred.user.updateProfile({ displayName: name });
-        const profile = { name: name, createdAt: Date.now() };
+        // The logo is found automatically from the company name (a few seconds at most); no logo is fine.
+        const logo = await A.findLogo(name);
+        const profile = { name: name, createdAt: Date.now(), logoTried: true };
         if (logo) profile.logo = logo;
         await A.saveCompany(cred.user.uid, profile);
       } catch (err) {
