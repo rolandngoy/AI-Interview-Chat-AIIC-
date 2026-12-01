@@ -2,15 +2,9 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    // Companies are accounts made with "Create account" on the Company page (they have a companies/{uid} document)
-    // or that signed in with Google (or the older Microsoft/OIDC sign-in) there.
-    // Practice-interview accounts and pre-assessment candidates ('custom') are not companies.
-    function hasCompanyDoc() { return exists(/databases/$(database)/documents/companies/$(request.auth.uid)); }
-    function isCompany() {
-      return signedIn() && (request.auth.token.firebase.sign_in_provider in ['microsoft.com', 'google.com']
-        || request.auth.token.firebase.sign_in_provider.matches('^oidc[.].*')
-        || hasCompanyDoc());
-    }
+    // Company tools are open to any real account (email/password or Google). Pre-assessment candidates sign in
+    // with a server-issued custom token ('custom') and are not companies.
+    function isCompany() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'custom'; }
 
     // The company's name and logo. Only its owner reads or writes it; candidates never can.
     match /companies/{uid} {

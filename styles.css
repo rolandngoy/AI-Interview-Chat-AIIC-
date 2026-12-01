@@ -960,3 +960,11 @@ body.co-app { --ca-nav: #0B0F20; --ca-side: #0E1228; --ca-main: #F3F4FB; --ca-in
 .ca-user-logo.has-logo { background: #FFFFFF; }
 .ca-user-logo.is-initial { font-size: 17px; }
 .ca-user-logo.hidden { display: none; }
+
+/* Company name: click to type it */
+.ca-company-text { min-width: 0; flex: 1; }
+.ca-company strong { cursor: pointer; overflow-wrap: anywhere; }
+.ca-company strong.is-empty { color: #8EA2FF; font-size: 15px; text-decoration: underline dashed; text-underline-offset: 4px; }
+.ca-company-input { width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid #5B45E6; background: #0E1230; color: #FFFFFF; font: 600 16px var(--display); }
+.ca-company-input:focus { outline: none; border-color: #8EA2FF; }
+.ca-company-input.hidden, .ca-company strong.hidden { display: none; }

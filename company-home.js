@@ -7,6 +7,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
+  const BUILDING = '<svg viewBox="0 0 24 24"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 9h5a1 1 0 0 1 1 1v11M8 8h2M8 12h2M8 16h2M17 13h1M17 17h1M3 21h18"/></svg>';
   const A = window.AIIC_ASSESS;
   const G = window.AIIC_GRADES;
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -335,35 +336,63 @@
   // Redraws everything that depends on the interviews, codes and sessions.
   function renderAll() {
     renderStats(); renderList(); renderDashTable(); renderParticipants();
-    $('caCompany').textContent = companyName();
+    renderBrand();
   }
 
-  // The company's name and logo (from its account), shown in the sidebar and the top bar.
-  const companyName = () => { const p = A.getCompany(); return (p && p.name) || (mine[0] && mine[0].company) || (user && user.name ? user.name + '\'s company' : 'Your company'); };
+  // The company's name and logo. The owner types the name in the sidebar; the logo is then found automatically.
+  // Kept in this browser, and also in Firestore (companies/{uid}) so it follows the account when that is allowed.
+  let profile = null;   // { name, logo? }
+  const PLACEHOLDER = 'Add your company name';
+  const localKey = () => 'aiic_company_' + (user ? user.uid : '');
+  const readLocal = () => { try { return JSON.parse(localStorage.getItem(localKey())); } catch (e) { return null; } };
+  const writeLocal = (p) => { try { localStorage.setItem(localKey(), JSON.stringify(p)); } catch (e) {} };
+  const persist = (p) => { writeLocal(p); return A.saveCompany(user.uid, Object.assign({ createdAt: Date.now() }, p)).catch(function () {}); };
+  const companyName = () => (profile && profile.name) || (mine[0] && mine[0].company) || '';
   function paintLogo(box, small) {
-    const p = A.getCompany();
     box.textContent = '';
-    box.classList.remove('hidden');
-    if (p && p.logo) {
-      const img = el('img'); img.src = p.logo; img.alt = ''; box.appendChild(img);
+    box.classList.remove('hidden', 'has-logo', 'is-initial');
+    if (profile && profile.logo) {
+      const img = el('img'); img.src = profile.logo; img.alt = ''; box.appendChild(img);
       box.classList.add('has-logo');
-    } else if (!small && !p) {
-      return false; // keep the default building icon
-    } else {
-      box.classList.remove('has-logo');
-      box.textContent = (companyName().trim()[0] || '?').toUpperCase();
+    } else if (companyName()) {
+      box.textContent = companyName().trim()[0].toUpperCase();
       box.classList.add('is-initial');
+    } else if (small) {
+      box.classList.add('hidden');
+    } else {
+      box.innerHTML = BUILDING;
     }
-    return true;
   }
   function renderBrand() {
     const name = companyName();
-    $('caCompany').textContent = name;
-    $('caUserName').textContent = name;
-    const big = $('caLogo');
-    if (A.getCompany()) { big.textContent = ''; paintLogo(big, false); }
+    $('caCompany').textContent = name || PLACEHOLDER;
+    $('caCompany').classList.toggle('is-empty', !name);
+    $('caUserName').textContent = name || (user && (user.name || user.email)) || '';
+    $('dName').textContent = name || (user && (user.name || '').split(' ')[0]) || 'there';
+    paintLogo($('caLogo'), false);
     paintLogo($('caUserLogo'), true);
   }
+  async function setCompanyName(raw) {
+    const name = String(raw || '').trim().slice(0, 80);
+    if (!name || (profile && profile.name === name)) { renderBrand(); return; }
+    profile = { name: name };            // a new name means a new logo
+    persist(profile); renderBrand();
+    const logo = await A.findLogo(name);
+    if (profile && profile.name === name && logo) { profile = { name: name, logo: logo }; persist(profile); renderBrand(); }
+  }
+  (function nameEditor() {
+    const label = $('caCompany'), input = $('caCompanyInput');
+    function edit() { input.value = companyName(); label.classList.add('hidden'); input.classList.remove('hidden'); input.focus(); input.select(); }
+    function done(save) {
+      if (input.classList.contains('hidden')) return;
+      input.classList.add('hidden'); label.classList.remove('hidden');
+      if (save) setCompanyName(input.value); else renderBrand();
+    }
+    label.addEventListener('click', edit);
+    label.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); edit(); } });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } else if (e.key === 'Escape') done(false); });
+    input.addEventListener('blur', () => done(true));
+  })();
   const renderSide = renderAll; // older call sites
 
   $('dRange').addEventListener('change', renderStats);
@@ -535,7 +564,7 @@
     $('eMsg').textContent = '';
     $('eHeading').textContent = a ? 'Edit interview' : 'New interview';
     const last = mine[0];
-    form.elements.company.value = a ? a.company : (last ? last.company : (A.getCompany() ? A.getCompany().name : ''));
+    form.elements.company.value = a ? a.company : (last ? last.company : companyName());
     form.elements.title.value = a ? a.title : '';
     form.elements.role.value = a ? a.role : '';
     form.elements.candidates.value = a ? a.candidates.join('\n') : '';
@@ -624,7 +653,9 @@
       await A.syncCodes(data, user.uid, codes[data.code]);
       await loadList('cListView');
     } catch (err) {
-      msg.textContent = 'Could not save. Check your connection and try again.';
+      msg.textContent = err && err.code === 'permission-denied'
+        ? 'Could not save: the database rules do not allow this account yet. (Site owner: publish the latest firestore.rules in the Firebase console.)'
+        : 'Could not save. Check your connection and try again.';
     } finally { $('eSave').disabled = false; }
   });
 
@@ -754,16 +785,12 @@
     if (!user) return; // auth.js sends signed-out visitors to the company log in
     await A.loadCompany(user.uid);
     if (!A.isCompanyUser()) { show('cNotCompany'); return; }
-    const prof = A.getCompany();
-    $('dName').textContent = (prof && prof.name) || (user.name || '').split(' ')[0] || 'there';
+    profile = A.getCompany() || readLocal();
     renderBrand();
-    // Accounts made before logos were found automatically: look it up once and keep it.
-    if (prof && !prof.logo && !prof.logoTried) {
-      A.findLogo(prof.name).then(function (logo) {
-        const next = Object.assign({}, prof, { logoTried: true });
-        if (logo) next.logo = logo;
-        return A.saveCompany(user.uid, next).then(renderBrand);
-      }).catch(function () {});
+    // An older account that has a name but no logo yet: look it up once.
+    if (profile && profile.name && !profile.logo) {
+      const name = profile.name;
+      A.findLogo(name).then(function (logo) { if (logo && profile && profile.name === name) { profile = { name: name, logo: logo }; persist(profile); renderBrand(); } });
     }
     loadList('cDashView');
   });

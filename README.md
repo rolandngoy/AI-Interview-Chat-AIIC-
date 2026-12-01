@@ -78,7 +78,7 @@ Accounts and practice history are stored in Firebase so they follow users across
 
 ### Company accounts (Company page)
 
-The Company page (`company.html`) has **Log in** and **Create account** (email and password), plus Google. Creating an account asks for the company name. The logo is found automatically: `/api/company-logo` has the AI name the company's official website, then fetches that site's icon (Google's favicon service, then DuckDuckGo's), and the name and logo are saved in `companies/{uid}` in Firestore and shown on the company dashboard (older accounts get a logo looked up once on their next visit; with no match, a letter badge is shown). The lookup uses the same AI keys as the interviewer and `DAILY_LOGO_LOOKUPS` (default 10 per user per day). Email/password accounts count as companies only when that document exists, so **publish the updated `firestore.rules`** (it adds the `companies` rule). Email/Password sign-in must be enabled in Firebase (Authentication → Sign-in method), which the practice login already needs. The Microsoft button was removed.
+The Company page (`company.html`) has **Log in** and **Create account** (any email and a password), plus Google. There is no company sign-up form: after logging in, the owner clicks "Add your company name" in the dashboard's sidebar and types it. The logo is then found automatically: `/api/company-logo` has the AI name the company's official website, then fetches that site's icon (Google's favicon service, then DuckDuckGo's). The name and logo are kept in this browser and in `companies/{uid}` in Firestore, and show in the sidebar and top bar (with no match, a letter badge is shown). The lookup uses the same AI keys as the interviewer and `DAILY_LOGO_LOOKUPS` (default 10 per user per day). Any email or Google account can use the company tools, so **publish the updated `firestore.rules`** (Firebase console → Firestore → Rules) and make sure Email/Password sign-in is enabled. The Microsoft button was removed.
 
 ### Company pre-assessments
 
@@ -91,7 +91,7 @@ Candidates open `pre-assessment.html`, type the invited email and their personal
 
 Who can do what is enforced by `firestore.rules`, so **paste the updated rules into Firestore → Rules and publish them** whenever they change:
 
-- Only company accounts (made on the Company page) and Google sign-ins can create pre-assessments (practice accounts and candidates cannot), and only the company that created one can see, edit or delete it and its sessions.
+- Any email or Google account can create pre-assessments (pre-assessment candidates cannot), and only the company that created one can see, edit or delete it and its sessions.
 - A candidate's token carries their invited email and the one pre-assessment (internal id) their code belongs to, so they can only open that pre-assessment and only their own session.
 - A finished session can be updated for 2 hours (so the AI grades can be saved) and is then locked.
 

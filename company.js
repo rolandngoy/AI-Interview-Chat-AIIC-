@@ -1,8 +1,7 @@
 /* =========================================================
    AI Interview Chat — company log in and create account
-   - Log in with email and password (or Google).
-   - Create account: company name, email and password. The name is saved, and the logo is found
-     automatically (AI + favicon service), in Firestore (companies/{uid}) and shown on the company dashboard.
+   - Log in or create an account with any email and password (or sign in with Google).
+   - The company name is typed in on the dashboard after logging in; the logo is then found automatically.
    ========================================================= */
 (function () {
   'use strict';
@@ -37,13 +36,10 @@
     return;
   }
 
-  // Already signed in as a company: go straight to the dashboard. Other accounts (practice users,
-  // candidates) stay on this page so they can log in to a company account instead.
+  // Already signed in: go straight to the dashboard. (Pre-assessment candidates have no email sign-in
+  // and cannot use company tools, so they stay here.)
   let busy = false;
-  AIIC_AUTH.ready.then(async function () {
-    const fb = auth.currentUser;
-    if (!fb || busy) return;
-    await A.loadCompany(fb.uid);
+  AIIC_AUTH.ready.then(function () {
     if (!busy && A.isCompanyUser()) window.location.replace('/company-home');
   });
 
@@ -65,14 +61,12 @@
     }
   }
 
-  // After any log in: only company accounts may continue.
-  async function finishLogin(fb) {
-    await A.loadCompany(fb.uid);
+  // After any log in: pre-assessment candidates cannot use company tools.
+  async function finishLogin() {
     if (A.isCompanyUser()) { window.location.href = '/company-home'; return; }
     await AIIC_AUTH.signOut();
     AIIC_AUTH.suppressRedirect = false;
-    showTab('signup');
-    msg.textContent = 'That account is not a company account. Create one for your company here.';
+    msg.textContent = 'This log in cannot use company tools. Log in with an email or Google account.';
   }
 
   async function run(fn) {
@@ -90,7 +84,7 @@
     e.preventDefault();
     run(async function () {
       const cred = await auth.signInWithEmailAndPassword(loginForm.elements.email.value.trim(), loginForm.elements.password.value);
-      await finishLogin(cred.user);
+      await finishLogin();
     });
   });
 
@@ -99,36 +93,18 @@
       const p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
       const cred = await auth.signInWithPopup(p);
-      await finishLogin(cred.user);
+      await finishLogin();
     });
   });
 
   signupForm.addEventListener('submit', function (e) {
     e.preventDefault();
     const f = signupForm.elements;
-    const name = f.company.value.trim();
     const pw = f.password.value;
-    if (!name) { msg.textContent = 'Enter your company name.'; return; }
     if (pw.length < 8) { msg.textContent = 'Use a password of at least 8 characters.'; return; }
     if (pw !== f.confirm.value) { msg.textContent = 'Passwords do not match.'; return; }
     run(async function () {
-      const cred = await auth.createUserWithEmailAndPassword(f.email.value.trim(), pw);
-      try {
-        await cred.user.updateProfile({ displayName: name });
-        // The logo is found automatically from the company name (a few seconds at most); no logo is fine.
-        const logo = await A.findLogo(name);
-        const profile = { name: name, createdAt: Date.now(), logoTried: true };
-        if (logo) profile.logo = logo;
-        await A.saveCompany(cred.user.uid, profile);
-      } catch (err) {
-        // Without the company profile this would be an ordinary account, so undo it and let them retry.
-        try { await cred.user.delete(); } catch (e2) {}
-        const bad = new Error('save failed');
-        bad.userMessage = err && err.code === 'permission-denied'
-          ? 'Your account could not be set up: the database rules do not allow company accounts yet. (Site owner: publish the latest firestore.rules in the Firebase console.)'
-          : 'Your account could not be set up. Please try again in a moment.';
-        throw bad;
-      }
+      await auth.createUserWithEmailAndPassword(f.email.value.trim(), pw);
       window.location.href = '/company-home';
     });
   });

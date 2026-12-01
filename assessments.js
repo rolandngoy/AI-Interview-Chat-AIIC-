@@ -34,8 +34,7 @@
     return s.slice(0, 4) + '-' + s.slice(4);
   }
 
-  // Company profile: companies/{uid} = { name, logo (small data URL, optional), createdAt }.
-  // Email/password company accounts are recognised by having this document; Google accounts work without it.
+  // Company profile: companies/{uid} = { name, logo (small data URL, optional), createdAt }, typed in on the dashboard.
   let companyProfile = null;
   async function loadCompany(uid) {
     try { const s = await db().collection('companies').doc(uid).get(); companyProfile = s.exists ? s.data() : null; }
@@ -62,11 +61,10 @@
     } catch (e) { return ''; }
   }
 
+  // Any account with a real sign-in (email or Google) can use the company tools; pre-assessment candidates cannot.
   const isCompanyUser = () => {
     const fb = window.AIIC_AUTH && AIIC_AUTH.auth && AIIC_AUTH.auth.currentUser;
-    if (!fb) return false;
-    if (companyProfile) return true;
-    return fb.providerData.some((p) => p.providerId === 'microsoft.com' || p.providerId === 'google.com' || String(p.providerId).indexOf('oidc.') === 0);
+    return !!fb && fb.providerData.length > 0;
   };
 
   /* ---------- company side ---------- */
