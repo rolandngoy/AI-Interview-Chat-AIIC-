@@ -1232,8 +1232,8 @@
   let bpAnnual = false;
   function paintBilling() {
     $('bpMonthly').classList.toggle('is-on', !bpAnnual); $('bpAnnual').classList.toggle('is-on', bpAnnual);
-    $('bpProPrice').textContent = bpAnnual ? '$39' : '$49';
-    $('bpProAlt').innerHTML = bpAnnual ? 'billed <b>$468</b> /year (<b>save 20%</b> vs $49/month)' : 'or $468 /year ($39/month, <b>save 20%</b>)';
+    $('bpProPrice').textContent = bpAnnual ? '$16' : '$20';
+    $('bpProAlt').innerHTML = bpAnnual ? 'billed <b>$192</b> /year (<b>save 20%</b> vs $20/month)' : 'or $192 /year ($16/month, <b>save 20%</b>)';
   }
   function fillBilling() {
     const req = profile && profile.planRequest;
