@@ -124,7 +124,9 @@
         // Without the company profile this would be an ordinary account, so undo it and let them retry.
         try { await cred.user.delete(); } catch (e2) {}
         const bad = new Error('save failed');
-        bad.userMessage = 'Your account could not be set up. Please try again in a moment.';
+        bad.userMessage = err && err.code === 'permission-denied'
+          ? 'Your account could not be set up: the database rules do not allow company accounts yet. (Site owner: publish the latest firestore.rules in the Firebase console.)'
+          : 'Your account could not be set up. Please try again in a moment.';
         throw bad;
       }
       window.location.href = '/company-home';
