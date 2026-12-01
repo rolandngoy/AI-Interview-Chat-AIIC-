@@ -26,6 +26,10 @@ assert.strictEqual(validateLogin(null), null);
   let r = await mk()({ email: 'Ann@x.com', code: 'ann-0001' }, 'k');
   assert.deepStrictEqual([r.status, r.body.token], [200, 'tok']);
   assert.deepStrictEqual(tokens[0][1], { candEmail: 'ann@x.com', candCode: 'asmt1', candName: 'Ann' });
+  // The full name the company typed is used when there is one.
+  tokens = [];
+  await mk({ getAssessment: async () => ({ candidates: ['ann@x.com'], candidateNames: { 'ann@x.com': 'Ann Lee' } }) })({ email: 'ann@x.com', code: 'ANN-0001' }, 'k');
+  assert.strictEqual(tokens[0][1].candName, 'Ann Lee');
   r = await mk()({ email: 'bob@x.com', code: 'BOB-0002' }, 'k'); assert.strictEqual(r.status, 200); // stored emails are matched case-insensitively
   // Each candidate's code works only with their own email.
   const swapped = await mk()({ email: 'ann@x.com', code: 'BOB-0002' }, 'k');

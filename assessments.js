@@ -24,6 +24,26 @@
     return { good: good, bad: bad };
   }
 
+  // Participants, one per line: "First Last, email" or just "email". (Several emails on one line are also fine, without names.)
+  // Returns { good: [emails], names: { email: "First Last" }, bad: [text that is not an email] }.
+  function parseParticipants(text) {
+    const good = [], bad = [], names = {};
+    String(text || '').split(/\r?\n|;/).forEach(function (line) {
+      const toks = line.split(/[\s,<>]+/).filter(Boolean);
+      if (!toks.length) return;
+      const emailToks = toks.filter((t) => t.indexOf('@') !== -1).map(normEmail);
+      const nameToks = toks.filter((t) => t.indexOf('@') === -1);
+      if (!emailToks.length) { bad.push(line.trim().slice(0, 40)); return; }
+      emailToks.forEach(function (e) {
+        if (!EMAIL_RE.test(e)) { if (bad.indexOf(e) === -1) bad.push(e); return; }
+        if (good.indexOf(e) === -1) good.push(e);
+        if (emailToks.length === 1 && nameToks.length) names[e] = nameToks.join(' ').slice(0, 80);
+      });
+    });
+    return { good: good, bad: bad, names: names };
+  }
+  const cleanName = (n) => String(n || '').replace(/[<>@]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+
   // An easy-to-read random personal code (no 0/O or 1/I), 40 bits, like ABCD-EFGH.
   function randomCode() {
     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -164,7 +184,7 @@
   }
 
   window.AIIC_ASSESS = {
-    CODE_RE: CODE_RE, normCode: normCode, normEmail: normEmail, parseEmails: parseEmails, randomCode: randomCode, newId: newId, listCodes: listCodes, syncCodes: syncCodes,
+    CODE_RE: CODE_RE, normCode: normCode, normEmail: normEmail, parseEmails: parseEmails, parseParticipants: parseParticipants, cleanName: cleanName, randomCode: randomCode, newId: newId, listCodes: listCodes, syncCodes: syncCodes,
     isCompanyUser: isCompanyUser, loadCompany: loadCompany, saveCompany: saveCompany, findLogo: findLogo, getCompany: getCompany, listMine: listMine, create: create, update: update, remove: remove,
     sessionsFor: sessionsFor, resetSession: resetSession, open: open, saveSession: saveSession
   };

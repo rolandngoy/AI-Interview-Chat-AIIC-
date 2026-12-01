@@ -116,11 +116,19 @@
         <div class="ca-row3">
           <section class="ca-card ca-send">
             <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L3 10.5l7 2.5 2.5 7z M21 3L10 13"/></svg>Send Interview to Participant</h2>
-            <p class="ca-sub">Enter the applicant's email and create a unique participant code.</p>
+            <p class="ca-sub">Enter the applicant's name and email and create a unique participant code.</p>
             <form id="dSend" class="ca-form" novalidate>
               <label class="ca-field"><span>Interview <b>*</b></span>
                 <select id="dSendInterview" class="ca-input" required></select>
               </label>
+              <div class="ca-twocol">
+                <label class="ca-field"><span>First Name <b>*</b></span>
+                  <input id="dSendFirst" class="ca-input" type="text" autocomplete="off" maxlength="40" placeholder="Jordan">
+                </label>
+                <label class="ca-field"><span>Last Name <b>*</b></span>
+                  <input id="dSendLast" class="ca-input" type="text" autocomplete="off" maxlength="40" placeholder="Miles">
+                </label>
+              </div>
               <label class="ca-field"><span>Applicant Email <b>*</b></span>
                 <span class="ca-inwrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
                 <input id="dSendEmail" class="ca-input ca-input-ic" type="email" autocomplete="off" placeholder="jordan.miles@email.com"></span>
@@ -252,8 +260,8 @@
           </details>
 
           <h2 class="co-h2">Candidates <span class="mono small co-count" id="eCandCount"></span></h2>
-          <p class="co-sub">Each email gets its own personal code when you save (you will see it next to the candidate). Candidates log in on the Pre-assessment page with their email and their code; they do not need an account. Separate emails with commas or new lines.</p>
-          <textarea class="co-input" name="candidates" rows="4" placeholder="jordan@example.com, sam@example.com"></textarea>
+          <p class="co-sub">Each email gets its own personal code when you save (you will see it next to the candidate). Candidates log in on the Pre-assessment page with their email and their code; they do not need an account. Put one participant on each line as their first and last name, then their email.</p>
+          <textarea class="co-input" name="candidates" rows="4" placeholder="Jordan Miles, jordan@example.com&#10;Sam Lee, sam@example.com"></textarea>
 
           <p class="login-msg co-msg" id="eMsg" role="alert"></p>
           <div class="co-actions">

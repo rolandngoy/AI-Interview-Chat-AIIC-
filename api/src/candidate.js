@@ -21,6 +21,13 @@ function guessFirstName(email) {
   return first.length >= 2 ? first.charAt(0).toUpperCase() + first.slice(1).toLowerCase() : '';
 }
 
+// The full name the company typed for this email (assessment.candidateNames), or ''.
+function companyName(a, email) {
+  const m = a && a.candidateNames && typeof a.candidateNames === 'object' ? a.candidateNames : {};
+  const n = m[email];
+  return typeof n === 'string' ? n.replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+}
+
 function validateLogin(body) {
   if (!body || typeof body !== 'object') return null;
   const email = normEmail(body.email), code = normCode(body.code);
@@ -47,7 +54,7 @@ function makeCandidateHandler(deps) {
       // A wrong code, someone else's code and an email that was not invited all look exactly the same.
       if (!invited) return { status: 404, body: { error: 'not_found' } };
       const uid = candidateUid(inv.assessmentId, v.email);
-      const token = await deps.createToken(uid, { candEmail: v.email, candCode: inv.assessmentId, candName: guessFirstName(v.email) });
+      const token = await deps.createToken(uid, { candEmail: v.email, candCode: inv.assessmentId, candName: companyName(a, v.email) || guessFirstName(v.email) });
       return { status: 200, body: { token: token } };
     } catch (e) {
       if (e && e.code === 'not_configured') return { status: 503, body: { error: 'not_configured' } };

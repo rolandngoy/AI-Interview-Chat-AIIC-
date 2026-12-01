@@ -968,3 +968,6 @@ body.co-app { --ca-nav: #0B0F20; --ca-side: #0E1228; --ca-main: #F3F4FB; --ca-in
 .ca-company-input { width: 100%; min-height: 36px; padding: 6px 10px; border-radius: 10px; border: 1px solid #5B45E6; background: #0E1230; color: #FFFFFF; font: 600 16px var(--display); }
 .ca-company-input:focus { outline: none; border-color: #8EA2FF; }
 .ca-company-input.hidden, .ca-company strong.hidden { display: none; }
+
+.ca-twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 520px) { .ca-twocol { grid-template-columns: 1fr; } }

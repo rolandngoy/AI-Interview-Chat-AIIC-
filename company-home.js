@@ -122,14 +122,16 @@
   }
   const stateOf = (r) => r.s ? (r.s.complete ? 'done' : 'progress') : 'invited';
   const STATE_LABEL = { done: 'Completed', progress: 'In Progress', invited: 'Invited' };
-  const nameOf = (r) => (r.s && r.s.name) || r.email.split('@')[0];
+  // The name the company typed for this person, else the name on their session, else the start of their email.
+  const personName = (a, email) => (a && a.candidateNames && a.candidateNames[email]) || '';
+  const nameOf = (r) => personName(r.a, r.email) || (r.s && r.s.name) || r.email.split('@')[0];
 
   // Everyone the company has added to any assessment, one entry per email (for the per-person page).
   function applicants() {
     const m = {};
     rows().forEach(function (r) {
       const p = m[r.email] || (m[r.email] = { email: r.email, name: '', items: [] });
-      if (r.s && r.s.name) p.name = r.s.name;
+      if (!p.name) p.name = personName(r.a, r.email) || (r.s && r.s.name) || '';
       p.items.push({ a: r.a, s: r.s });
     });
     return Object.keys(m).map((k) => m[k]).sort((x, y) => (x.name || x.email).localeCompare(y.name || y.email));
@@ -468,6 +470,8 @@
     msg.className = 'ca-msg'; msg.textContent = '';
     const a = mine.filter((x) => x.code === $('dSendInterview').value)[0];
     if (!a) { msg.textContent = 'Create an interview first.'; return; }
+    const first = A.cleanName($('dSendFirst').value), last = A.cleanName($('dSendLast').value);
+    if (!first || !last) { msg.textContent = 'Enter the participant\'s first and last name.'; (first ? $('dSendLast') : $('dSendFirst')).focus(); return; }
     const p = A.parseEmails($('dSendEmail').value);
     if (p.bad.length || p.good.length !== 1) { msg.textContent = 'Enter one valid email address.'; $('dSendEmail').focus(); return; }
     const email = p.good[0];
@@ -478,14 +482,15 @@
     if (a.candidates.length >= 300) { msg.textContent = 'This interview already has 300 participants.'; return; }
     $('dSendGo').disabled = true;
     try {
-      const data = Object.assign({}, a, { candidates: a.candidates.concat(email), updatedAt: Date.now() });
+      const names = Object.assign({}, a.candidateNames || {}); names[email] = A.cleanName(first + ' ' + last);
+      const data = Object.assign({}, a, { candidates: a.candidates.concat(email), candidateNames: names, updatedAt: Date.now() });
       const preset = {}; preset[email] = $('dSendCode').value;
       await A.update(data);
       const have = await A.syncCodes(data, user.uid, codes[a.code], preset);
       await refresh();
       msg.className = 'ca-msg is-ok';
-      msg.append(document.createTextNode('Invitation created for ' + email + '. Their code: '), el('code', null, have[email] || ''), document.createTextNode(' '), copyBtn(have[email] || '', 'Copy'));
-      $('dSendEmail').value = '';
+      msg.append(document.createTextNode('Invitation created for ' + first + ' ' + last + ' (' + email + '). Their code: '), el('code', null, have[email] || ''), document.createTextNode(' '), copyBtn(have[email] || '', 'Copy'));
+      $('dSendEmail').value = ''; $('dSendFirst').value = ''; $('dSendLast').value = '';
       newInviteCode();
     } catch (err) {
       msg.textContent = 'Could not create the invitation. Check your connection and try again.';
@@ -555,7 +560,7 @@
   }
 
   function updateCandCount() {
-    const p = A.parseEmails(form.elements.candidates.value);
+    const p = A.parseParticipants(form.elements.candidates.value);
     $('eCandCount').textContent = p.good.length ? String(p.good.length) : '';
   }
 
@@ -567,7 +572,7 @@
     form.elements.company.value = a ? a.company : (last ? last.company : companyName());
     form.elements.title.value = a ? a.title : '';
     form.elements.role.value = a ? a.role : '';
-    form.elements.candidates.value = a ? a.candidates.join('\n') : '';
+    form.elements.candidates.value = a ? a.candidates.map((e) => (personName(a, e) ? personName(a, e) + ', ' : '') + e).join('\n') : '';
     draftQs = a ? a.questions.slice() : [];
     draftLimits = draftQs.map((_, i) => (a && a.timeLimits && a.timeLimits[i]) || 0);
     const same = draftLimits.length && draftLimits.every((x) => x === draftLimits[0]);
@@ -632,17 +637,17 @@
     const company = f.company.value.trim(), title = f.title.value.trim(), role = f.role.value.trim();
     const kept = draftQs.map((q, i) => ({ q: q.trim(), t: draftLimits[i] || 0 })).filter((x) => x.q);
     const questions = kept.map((x) => x.q);
-    const emails = A.parseEmails(f.candidates.value);
+    const emails = A.parseParticipants(f.candidates.value);
     if (!company) { msg.textContent = 'Enter your company name.'; f.company.focus(); return; }
     if (!title) { msg.textContent = 'Give the pre-assessment a title.'; f.title.focus(); return; }
     if (!role) { msg.textContent = 'Enter the role you are hiring for.'; f.role.focus(); return; }
     if (!questions.length) { msg.textContent = 'Add at least one question.'; return; }
-    if (emails.bad.length) { msg.textContent = 'These do not look like emails: ' + emails.bad.slice(0, 5).join(', '); f.candidates.focus(); return; }
+    if (emails.bad.length) { msg.textContent = 'Each line needs an email (First Last, email). Check: ' + emails.bad.slice(0, 5).join(', '); f.candidates.focus(); return; }
     if (!emails.good.length) { msg.textContent = 'Add at least one candidate email.'; f.candidates.focus(); return; }
 
     const data = {
       code: editing ? editing.code : A.newId(), ownerUid: user.uid, ownerEmail: (user.email || '').toLowerCase(),
-      company: company, title: title, role: role, questions: questions.slice(0, MAX_Q), timeLimits: kept.map((x) => x.t).slice(0, MAX_Q), candidates: emails.good.slice(0, 300),
+      company: company, title: title, role: role, questions: questions.slice(0, MAX_Q), timeLimits: kept.map((x) => x.t).slice(0, MAX_Q), candidates: emails.good.slice(0, 300), candidateNames: emails.names,
       createdAt: editing ? editing.createdAt : Date.now(), updatedAt: Date.now()
     };
     $('eSave').disabled = true;
@@ -688,7 +693,8 @@
     const sum = el('summary');
     const who = el('span');
     const status = !s ? 'Not started' : s.complete ? 'Completed ' + fmtDate(s.date) : 'In progress · ' + s.results.length + ' of ' + s.total + ' answered';
-    who.append(el('strong', null, s && s.name ? s.name : email), el('span', 'co-sub', ' ' + (s && s.name ? email + ' · ' : '') + status));
+    const shown = personName(a, email) || (s && s.name) || '';
+    who.append(el('strong', null, shown || email), el('span', 'co-sub', ' ' + (shown ? email + ' · ' : '') + status));
     sum.appendChild(who);
     if (s && s.results && s.results.length) {
       const g = s.grade || G.overall(s.results);
