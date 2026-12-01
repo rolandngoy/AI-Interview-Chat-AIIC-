@@ -852,6 +852,8 @@
     $('sTime').value = String(defTime());
     $('sAi').checked = aiScoringDefault();
     $('sAccount').textContent = (user && (user.email || user.name)) || '';
+    const tn = teamOf().length;
+    $('sTeamSum').textContent = tn ? 'You and ' + tn + (tn === 1 ? ' invited teammate' : ' invited teammates') + '. Add or remove members and set their roles.' : 'Just you for now. Add team members and set their roles.';
     $('sMsg').textContent = '';
     paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false);
     $('sLogoRemove').disabled = !(p.logo);
@@ -959,6 +961,7 @@
       if (renamed && profile.logoSource !== 'upload') autoLogo(name).then(() => { paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !(profile && profile.logo); });
     } finally { this.disabled = false; }
   });
+  $('sManageTeam').addEventListener('click', () => { setStab('team'); window.scrollTo(0, 0); });
   $('sLogout').addEventListener('click', () => { AIIC_AUTH.signOut().then(() => { window.location.href = '/company'; }); });
 
 
