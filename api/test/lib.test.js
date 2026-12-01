@@ -39,7 +39,7 @@ assert.strictEqual(parseConverse('{"react":"","ask":"Why?","type":"next"}', cv.v
 
 // generate mode
 assert.strictEqual(validateGenerate({ role: '', description: '' }).ok, false);
-assert.strictEqual(validateGenerate({ role: 'Nurse', count: 99 }).value.count, 15);
+assert.strictEqual(validateGenerate({ role: 'Nurse', count: 99 }).value.count, 30);
 assert.strictEqual(validateGenerate({ description: 'x', count: 1 }).value.count, 3);
 assert.ok(/untrusted/.test(buildGenerateSystem({ count: 8 })));
 assert.deepStrictEqual(parseGenerate('{"questions":["A?","a?","B?"]}', { count: 8 }), ['A?', 'B?']);

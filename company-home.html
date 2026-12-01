@@ -224,7 +224,7 @@
                 <textarea class="co-input" id="eAiText" rows="4" maxlength="3000" placeholder="Example: Customer Success Manager for a B2B software company. Needs strong communication, onboarding experience, and comfort with data."></textarea>
               </label>
               <label class="co-field"><span class="mono small">How many questions</span>
-                <select class="co-input" id="eAiCount"><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option></select>
+                <select class="co-input" id="eAiCount"><option>5</option><option selected>8</option><option>10</option><option>12</option><option>15</option><option>20</option><option>25</option><option>30</option></select>
               </label>
               <p class="login-msg co-msg" id="eAiMsg" role="status"></p>
               <button type="button" class="btn btn-teal btn-sm" id="eAiGo">Generate questions</button>
@@ -238,7 +238,7 @@
               <span class="small co-hint">Applies to every question below, and to new ones you add. You can change a single question's time.</span>
             </span>
           </label>
-          <p class="co-sub">The candidate is asked exactly these questions, in this order. Write your own, add some from the practice questions, or both.</p>
+          <p class="co-sub">The candidate is asked exactly these questions, in this order. Write your own, add from the practice questions, or generate with AI (up to 50 questions).</p>
           <ol class="co-qs" id="eQs"></ol>
 
           <div class="co-add">
@@ -260,6 +260,7 @@
                   <input class="co-input" id="eBankSearch" type="search" maxlength="60" placeholder="e.g. deadline, customer, conflict" autocomplete="off">
                 </label>
               </div>
+              <label class="co-check co-check-inline"><input type="checkbox" id="eBankGeneral" checked><span>With a role, also list the general questions (teamwork, leadership, customer service…)</span></label>
               <div class="co-bank-tools">
                 <span class="mono small" id="eBankCount"></span>
                 <button type="button" class="btn btn-ghost btn-sm" id="eBankAll">Select all</button>

@@ -13,11 +13,11 @@ const deps = {
   consumeUsage: (uid, day, limit) => infra.consumeUsage(uid, day, limit, 'replies'),
   callModel: async (system, user) => {
     if (infra.useOpenAI()) {
-      return infra.openaiChat(system, user, { model: process.env.OPENAI_MODEL || 'gpt-4.1-mini', maxTokens: 800, timeoutMs: 25000 });
+      return infra.openaiChat(system, user, { model: process.env.OPENAI_MODEL || 'gpt-4.1-mini', maxTokens: 3000, timeoutMs: 25000 });
     }
     const res = await infra.client().messages.create({
       model: process.env.AI_MODEL || 'claude-opus-5-5',
-      max_tokens: 2000, // thinking tokens count toward this on current models
+      max_tokens: 4500, // thinking tokens count toward this on current models
       output_config: { effort: 'low' },
       system: system,
       messages: [{ role: 'user', content: user }]

@@ -979,3 +979,5 @@ body.co-app { --ca-nav: #0B0F20; --ca-side: #0E1228; --ca-main: #F3F4FB; --ca-in
 .co-bank-tools .mono { margin-right: auto; color: var(--dimmer); }
 .co-src { font-style: normal; color: var(--dimmer); font-size: 12.5px; }
 @media (max-width: 640px) { .co-bank-pick { grid-template-columns: 1fr; } }
+
+.co-check-inline { width: 100%; }

@@ -29,8 +29,9 @@
     'Tell me about something you are proud of that you accomplished at work or school.'
   ];
   const THEMES = Object.assign({ 'General (behavioral)': GENERAL }, window.AIIC_COMPANY_QUESTIONS || {}); // themes that fit any role
+  THEMES['All general questions (every theme)'] = [].concat.apply([], Object.keys(THEMES).map((k) => THEMES[k])).filter((q, i, a) => a.indexOf(q) === i);
   const BANK = Object.assign({}, THEMES, window.AIIC_ROLE_QUESTIONS || {});
-  const MAX_Q = 30;
+  const MAX_Q = 50;
 
   let user = null;
   let mine = [];        // this company's assessments
@@ -539,7 +540,7 @@
     return added;
   }
 
-  const SEARCH_CAP = 150;
+  const SEARCH_CAP = 400;
   function renderBank() {
     const role = $('eBankRole').value;
     const q = $('eBankSearch').value.trim().toLowerCase();
@@ -553,6 +554,14 @@
       });
     } else {
       items = (BANK[role] || []).map((text) => ({ text: text, src: '' }));
+      // For a role, also offer every general question after the role's own (the role-specific lists are short).
+      if (!Object.prototype.hasOwnProperty.call(THEMES, role) && $('eBankGeneral').checked) {
+        const have = new Set(items.map((x) => x.text));
+        Object.keys(THEMES).forEach(function (k) {
+          if (k.indexOf('All general') === 0) return;
+          THEMES[k].forEach(function (text) { if (!have.has(text)) { have.add(text); items.push({ text: text, src: k }); } });
+        });
+      }
     }
     const total = items.length;
     items = items.slice(0, SEARCH_CAP);
@@ -574,6 +583,7 @@
   $('eBankAll').addEventListener('click', () => bankBoxes().forEach((c) => { c.checked = true; }));
   $('eBankNone').addEventListener('click', () => bankBoxes().forEach((c) => { c.checked = false; }));
   $('eBankSearch').addEventListener('input', renderBank);
+  $('eBankGeneral').addEventListener('change', renderBank);
 
   function pickBankRole(role) {
     const sel = $('eBankRole');

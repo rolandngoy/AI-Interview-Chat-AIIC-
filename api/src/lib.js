@@ -71,7 +71,7 @@ function validateGenerate(body) {
   const role = clip(body.role, LIMITS.role);
   const description = clip(body.description, 3000);
   if (!role && !description) return { ok: false, error: 'bad_request' };
-  const count = Math.max(3, Math.min(15, parseInt(body.count, 10) || 8));
+  const count = Math.max(3, Math.min(30, parseInt(body.count, 10) || 8));
   return { ok: true, value: { role: role, description: description, count: count } };
 }
 function buildGenerateSystem(v) {
