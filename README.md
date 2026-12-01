@@ -86,7 +86,7 @@ A company can connect **Slack** (an Incoming Webhook URL) and a **custom webhook
 
 ### Billing & Plan (Settings → Billing & Plan)
 
-Every company is on the **Free** plan; no payments are taken. The page shows the plan and its real limits (300 participants and 50 questions per interview), usage counted from the company's own interviews, a planned **Pro** plan with no price yet, an empty payment-method and billing-history area, and **Request upgrade to Pro**, which saves `planRequest` on the company's `companies/{uid}` document so you can see who asked. Real paid plans would need a payment provider (for example Stripe), plan prices and server keys in Azure.
+Laid out like `images/Billing.jpg`: a Monthly / Annual toggle, a **Free** plan ($0) and a **Pro** plan ($49/month, or $468/year = $39/month), **Your Subscription** with this month's usage (participant interviews started or finished this calendar month, against the Free plan's 10, resetting on the 1st), a payment-method area and billing history. No payments are taken: every company is on Free, **Add Payment Method** is disabled, there are no invoices, and **Upgrade to Pro** saves `planRequest` (plan and billing period) on `companies/{uid}`. The plan limits (3 templates, 10 interviews a month, and so on) are shown but **not enforced**. Real paid plans would need a payment provider (for example Stripe) and server keys in Azure.
 
 ### Team & Access (Settings → Team & Access)
 

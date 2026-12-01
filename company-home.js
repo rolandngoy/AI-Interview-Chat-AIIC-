@@ -1228,24 +1228,33 @@
   $('tDom').addEventListener('change', saveAccess);
 
   /* ---------- billing & plan (no payments yet: every company is on the Free plan) ---------- */
+  const FREE_INTERVIEWS = 10;
+  let bpAnnual = false;
+  function paintBilling() {
+    $('bpMonthly').classList.toggle('is-on', !bpAnnual); $('bpAnnual').classList.toggle('is-on', bpAnnual);
+    $('bpProPrice').textContent = bpAnnual ? '$39' : '$49';
+    $('bpProAlt').innerHTML = bpAnnual ? 'billed <b>$468</b> /year (<b>save 20%</b> vs $49/month)' : 'or $468 /year ($39/month, <b>save 20%</b>)';
+  }
   function fillBilling() {
     const req = profile && profile.planRequest;
-    const people = mine.reduce((n, a) => n + a.candidates.length, 0);
-    let done = 0;
-    mine.forEach((a) => (sessionsByCode[a.code] || []).forEach((s) => { if (s.complete) done++; }));
-    const rows = [['Interviews created', mine.length], ['Participants invited', people], ['Interviews completed', done]];
-    const box = $('bUsage'); box.replaceChildren();
-    rows.forEach(function (r) {
-      const d = el('div', 'ca-usage-i'); d.append(el('strong', null, String(r[1])), el('span', null, r[0])); box.appendChild(d);
-    });
+    const nowD = new Date(), from = new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime(), reset = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 1);
+    let used = 0;
+    mine.forEach((a) => (sessionsByCode[a.code] || []).forEach((s) => { if ((s.date || 0) >= from || doneAt(s) >= from) used++; }));
+    $('bUseText').textContent = used + ' of ' + FREE_INTERVIEWS + ' interviews';
+    $('bUseBar').style.width = Math.min(100, Math.round(used / FREE_INTERVIEWS * 100)) + '%';
+    $('bReset').textContent = 'Resets on ' + reset.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
     $('bUpgrade').disabled = !!req;
-    $('bUpgrade').textContent = req ? 'Upgrade requested' : 'Request upgrade to Pro';
+    $('bUpgrade').textContent = req ? '✓ Upgrade requested' : '↑ Upgrade to Pro';
     $('bMsg').className = 'ca-msg is-ok';
-    $('bMsg').textContent = req ? 'Thanks. We recorded your request and will contact you when Pro opens.' : '';
+    $('bMsg').textContent = req ? 'Thanks. We recorded your request (' + (req.billing === 'annual' ? 'annual' : 'monthly') + ') and will contact you when Pro opens.' : '';
+    paintBilling();
   }
+  $('bpMonthly').addEventListener('click', () => { bpAnnual = false; paintBilling(); });
+  $('bpAnnual').addEventListener('click', () => { bpAnnual = true; paintBilling(); });
+  $('bUsageLink').addEventListener('click', () => go('analytics'));
   $('bUpgrade').addEventListener('click', async function () {
     this.disabled = true;
-    profile = Object.assign({}, profile, { planRequest: { plan: 'pro', at: Date.now() } });
+    profile = Object.assign({}, profile, { planRequest: { plan: 'pro', billing: bpAnnual ? 'annual' : 'monthly', at: Date.now() } });
     if (!profile.name) profile.name = companyName() || (user && user.name) || 'Company';
     await persist(profile);
     fillBilling();
