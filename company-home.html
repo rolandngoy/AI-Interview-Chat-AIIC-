@@ -172,26 +172,13 @@
                 </div>
               </div>
 
-              <div class="ca-int" id="iCal">
+              <div class="ca-int is-soon" id="iCal">
                 <div class="ca-int-head">
                   <span class="ca-int-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>
-                  <div class="ca-int-t"><strong>Calendar</strong><span>Sync interviews, deadlines, and reminders with your calendar.</span></div>
-                  <span class="ca-pill" id="iCalPill">Not connected</span>
-                  <button type="button" class="ca-chev" data-toggle="iCalBody" aria-expanded="false" aria-label="Show calendar settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                  <div class="ca-int-t"><strong>Calendar</strong><span>Sync interviews, availability, and reminders with your calendar.</span></div>
+                  <span class="ca-pill is-soon">Soon</span>
                 </div>
-                <div class="ca-chips" id="iCalChips"></div>
-                <div class="ca-int-body hidden" id="iCalBody">
-                  <p class="ca-sub">Your calendar subscribes to a private link. It shows each interview's <strong>finish-by date</strong> (with a reminder) and every <strong>completed interview</strong>, and it updates by itself (Google can take several hours to refresh). Anyone with the link can see candidate names, so keep it private.</p>
-                  <div class="ca-int-btns" id="iCalAdd"></div>
-                  <label class="ca-field"><span>Calendar link</span>
-                    <span class="ca-row-in"><input id="iCalUrl" class="ca-input" readonly aria-label="Calendar link"><button type="button" class="btn btn-ghost btn-sm" id="iCalCopy">Copy</button></span>
-                  </label>
-                  <div class="ca-int-btns">
-                    <button type="button" class="btn btn-ghost btn-sm" id="iCalNew">Make a new link</button>
-                    <button type="button" class="btn btn-ghost btn-sm" id="iCalOff">Disconnect</button>
-                  </div>
-                  <p class="ca-msg" id="iCalMsg" role="status"></p>
-                </div>
+                <div class="ca-chips"><span class="ca-chip is-off"><b style="background:#4285F4">G</b>Google Calendar</span><span class="ca-chip is-off"><b style="background:#0A64C8">O</b>Microsoft Outlook</span><span class="ca-chip is-off"><b style="background:#E5484D">17</b>Apple Calendar</span></div>
               </div>
 
               <div class="ca-int" id="iSlack">

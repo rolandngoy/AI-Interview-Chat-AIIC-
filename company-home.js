@@ -974,11 +974,11 @@
   function paintIntegrations() {
     const cfg = intOf();
     const on = (id, yes) => { const p = $(id); p.textContent = yes ? 'Connected' : 'Not connected'; p.classList.toggle('is-on', yes); };
-    on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook); on('iCalPill', !!cfg.calendarToken);
+    on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook); if ($('iCalPill')) on('iCalPill', !!cfg.calendarToken);
     $('iHookOff').classList.toggle('hidden', !cfg.webhookUrl); $('iSlackOff').classList.toggle('hidden', !cfg.slackWebhook);
     $('iHookUrl').value = cfg.webhookUrl || ''; $('iSlackUrl').value = cfg.slackWebhook || '';
     $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
-    $('iCalChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', !!cfg.calendarToken && c.dataset.cal === cfg.calendar));
+    if ($('iCalChips')) $('iCalChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', !!cfg.calendarToken && c.dataset.cal === cfg.calendar));
     paintCalendar();
   }
   function setBody(id, open) {
@@ -997,6 +997,7 @@
   const calHttps = () => location.origin + '/api/calendar-feed?t=' + intOf().calendarToken;
   const calWebcal = () => calHttps().replace(/^https?:/, 'webcal:');
   function paintCalendar() {
+    if (!$('iCalChips')) return;   // the calendar card is shown as "Soon" for now
     const cfg = intOf(), has = !!cfg.calendarToken;
     $('iCalUrl').value = has ? calHttps() : '';
     ['iCalCopy', 'iCalNew', 'iCalOff'].forEach((id) => { $(id).classList.toggle('hidden', !has); });
@@ -1011,6 +1012,7 @@
   }
   function fillCalChips() {
     const box = $('iCalChips');
+    if (!box) return;
     if (box.children.length) return;
     CAL_LIST.forEach(function (c) {
       const b = el('button', 'ca-chip'); b.type = 'button'; b.dataset.cal = c[0];
