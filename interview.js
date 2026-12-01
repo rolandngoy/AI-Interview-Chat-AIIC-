@@ -335,10 +335,24 @@
     } catch (e) { return null; }
   }
 
+  // Once, a couple of seconds after the finished interview is saved: the server tells the company's Slack/webhook (if any).
+  let notifyScheduled = false;
+  function scheduleNotify() {
+    if (!assessment || notifyScheduled) return;
+    notifyScheduled = true;
+    setTimeout(async function () {
+      try {
+        const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+        await fetch('/api/integration-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ mode: 'completed', code: assessment.code }) });
+      } catch (e) { /* the company's notification is best effort */ }
+    }, 3000);
+  }
+
   function persist(complete) {
     if (!results.length) return;
     if (!complete) saveProgress(true);
     if (assessment) {
+      if (complete) scheduleNotify();
       AIIC_ASSESS.saveSession(assessment.code, user, {
         role: role, title: assessment.title, company: assessment.company || '', date: sessionId, total: gradedTotal(),
         complete: complete, results: results, grade: AIIC_GRADES.overall(results), overall: overallInfo || null

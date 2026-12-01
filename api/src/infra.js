@@ -101,6 +101,47 @@ async function getAssessment(code) {
   return snap.exists ? snap.data() : null;
 }
 
+// A candidate's session in a pre-assessment, or null. Server side only.
+async function getSession(code, uid) {
+  initFirebase();
+  const snap = await db.collection('assessments').doc(code).collection('sessions').doc(uid).get();
+  return snap.exists ? snap.data() : null;
+}
+
+// Marks the "interview finished" notification as sent. Returns false if it had already been sent.
+async function markNotified(code, uid) {
+  initFirebase();
+  const { FieldValue } = require('firebase-admin/firestore');
+  const ref = db.collection('assessments').doc(code).collection('sessions').doc(uid);
+  return db.runTransaction(async (t) => {
+    const snap = await t.get(ref);
+    if (!snap.exists || snap.data().notifiedAt) return false;
+    t.update(ref, { notifiedAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+}
+
+// The company's profile document (name, integrations...), or null. Server side only.
+async function getCompany(uid) {
+  initFirebase();
+  const snap = await db.collection('companies').doc(uid).get();
+  return snap.exists ? snap.data() : null;
+}
+
+// Sends JSON to a company's webhook. Refuses addresses that point inside a network (SSRF) and never follows redirects.
+async function postJson(url, kind, json) {
+  const { checkUrl, isPrivateIp } = require('./notify');
+  const safe = checkUrl(url, kind);
+  if (!safe) return false;
+  const u = new URL(safe);
+  if (kind !== 'slack') {
+    const addrs = await require('dns').promises.lookup(u.hostname, { all: true });
+    if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) return false;
+  }
+  const res = await fetch(safe, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json), redirect: 'error', signal: AbortSignal.timeout(8000) });
+  return res.ok;
+}
+
 // A Firebase custom token for a pre-assessment candidate (signed locally with the service account key).
 async function createCandidateToken(uid, claims) {
   initFirebase();
@@ -123,4 +164,4 @@ async function consumeUsage(uid, day, limit, bucket) {
 
 function client() { init(); return anthropic; }
 
-module.exports = { verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getSession, markNotified, getCompany, postJson, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

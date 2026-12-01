@@ -857,15 +857,18 @@
   }
   const SOON = {
     team: ['Team & Access', 'Invite teammates, set their roles and control who can see results. This is coming soon.'],
-    integrations: ['Integrations', 'Connect your applicant tracking system, calendar and Slack. This is coming soon.'],
     billing: ['Billing & Plan', 'Plans, invoices and payment details will live here. This is coming soon.']
   };
   function setStab(which) {
     document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
     const soon = SOON[which];
-    $('sGrid').classList.toggle('hidden', !!soon);
+    const integ = which === 'integrations';
+    $('sGrid').classList.toggle('hidden', !!soon || integ);
+    $('sIntegrations').classList.toggle('hidden', !integ);
     $('sSoon').classList.toggle('hidden', !soon);
-    $('sSave').classList.toggle('hidden', !!soon);
+    $('sSave').classList.toggle('hidden', !!soon || integ);
+    $('sMsg').classList.toggle('hidden', !!soon || integ);
+    if (integ) fillIntegrations();
     if (soon) { $('sSoonTitle').textContent = soon[0]; $('sSoonText').textContent = soon[1]; }
     else if (which === 'interview') $('sInterviewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -954,6 +957,75 @@
     } finally { this.disabled = false; }
   });
   $('sLogout').addEventListener('click', () => { AIIC_AUTH.signOut().then(() => { window.location.href = '/company'; }); });
+
+
+  /* ---------- integrations ---------- */
+  const ATS_LIST = [['Workday', '#F5821F', 'W'], ['Greenhouse', '#24A47F', 'g'], ['Lever', '#5B6270', 'L'], ['BambooHR', '#73AC2B', 'b']];
+  const intOf = () => (profile && profile.integrations) || {};
+  function saveIntegrations(patch) {
+    const next = Object.assign({}, intOf(), patch);
+    Object.keys(next).forEach((k) => { if (!next[k]) delete next[k]; });
+    profile = Object.assign({}, profile, { integrations: next });
+    if (!profile.name) profile.name = companyName() || (user && user.name) || 'Company';
+    return persist(profile);
+  }
+  const iSay = (id, t, ok) => { const m = $(id); m.className = 'ca-msg' + (ok ? ' is-ok' : ''); m.textContent = t; };
+  function paintIntegrations() {
+    const cfg = intOf();
+    const on = (id, yes) => { const p = $(id); p.textContent = yes ? 'Connected' : 'Not connected'; p.classList.toggle('is-on', yes); };
+    on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook);
+    $('iHookOff').classList.toggle('hidden', !cfg.webhookUrl); $('iSlackOff').classList.toggle('hidden', !cfg.slackWebhook);
+    $('iHookUrl').value = cfg.webhookUrl || ''; $('iSlackUrl').value = cfg.slackWebhook || '';
+    $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
+  }
+  function fillIntegrations() {
+    const box = $('iAtsChips');
+    if (!box.children.length) {
+      ATS_LIST.concat([['Other', '#667085', '+']]).forEach(function (a) {
+        const b = el('button', 'ca-chip'); b.type = 'button'; b.dataset.ats = a[0];
+        const badge = el('b', null, a[2]); badge.style.background = a[1];
+        b.append(badge, document.createTextNode(a[0] === 'Other' ? 'More' : a[0]));
+        b.addEventListener('click', function () { saveIntegrations({ ats: intOf().ats === a[0] ? '' : a[0] }); paintIntegrations(); });
+        box.appendChild(b);
+      });
+      document.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', function () {
+        const body = $(b.dataset.toggle), open = body.classList.contains('hidden');
+        body.classList.toggle('hidden', !open); b.setAttribute('aria-expanded', open);
+      }));
+    }
+    paintIntegrations();
+  }
+  async function sendTest(kind, url, msgId) {
+    iSay(msgId, 'Sending a test…', true);
+    try {
+      const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+      const res = await fetch('/api/integration-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ mode: 'test', target: kind, url: url, ats: intOf().ats || '' }) });
+      if (res.ok) iSay(msgId, kind === 'slack' ? 'Test sent. Check your Slack channel.' : 'Test sent to your webhook.', true);
+      else if (res.status === 429) iSay(msgId, 'Too many tests today. Try again tomorrow.', false);
+      else if (res.status === 400) iSay(msgId, kind === 'slack' ? 'That is not a Slack webhook URL (it starts with https://hooks.slack.com/services/).' : 'Use a public https:// address.', false);
+      else iSay(msgId, 'The test could not be delivered. Check the address and try again.', false);
+    } catch (e) { iSay(msgId, 'Could not reach the server. Check your connection.', false); }
+  }
+  function hookUrl(id, kind, msgId) {
+    const v = $(id).value.trim();
+    const ok = kind === 'slack' ? /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_\/-]{10,200}$/.test(v) : /^https:\/\/[^\s/:@]+\.[^\s/:@]+(\/\S*)?$/.test(v) && !/^https:\/\/(localhost|\d+\.\d+\.\d+\.\d+)/i.test(v);
+    if (!ok) { iSay(msgId, kind === 'slack' ? 'Paste the Slack webhook URL (https://hooks.slack.com/services/…).' : 'Enter a public https:// webhook address.', false); $(id).focus(); return ''; }
+    return v;
+  }
+  $('iSlackSave').addEventListener('click', async function () {
+    const v = hookUrl('iSlackUrl', 'slack', 'iSlackMsg'); if (!v) return;
+    await saveIntegrations({ slackWebhook: v }); paintIntegrations();
+    iSay('iSlackMsg', 'Connected. You will get a Slack message when a candidate finishes an interview.', true);
+  });
+  $('iSlackTest').addEventListener('click', function () { const v = hookUrl('iSlackUrl', 'slack', 'iSlackMsg'); if (v) sendTest('slack', v, 'iSlackMsg'); });
+  $('iSlackOff').addEventListener('click', async function () { await saveIntegrations({ slackWebhook: '' }); paintIntegrations(); iSay('iSlackMsg', 'Disconnected.', true); });
+  $('iHookSave').addEventListener('click', async function () {
+    const v = hookUrl('iHookUrl', 'webhook', 'iHookMsg'); if (!v) return;
+    await saveIntegrations({ webhookUrl: v }); paintIntegrations();
+    iSay('iHookMsg', 'Connected. Results are sent to this address when a candidate finishes.', true);
+  });
+  $('iHookTest').addEventListener('click', function () { const v = hookUrl('iHookUrl', 'webhook', 'iHookMsg'); if (v) sendTest('webhook', v, 'iHookMsg'); });
+  $('iHookOff').addEventListener('click', async function () { await saveIntegrations({ webhookUrl: '' }); paintIntegrations(); iSay('iHookMsg', 'Disconnected.', true); });
 
   /* ---------- start ---------- */
   (function fillRoles() {
