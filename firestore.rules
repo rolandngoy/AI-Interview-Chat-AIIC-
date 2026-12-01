@@ -9,9 +9,15 @@ service cloud.firestore {
     // The company's name and logo. Only its owner reads or writes it; candidates never can.
     match /companies/{uid} {
       function validCompany(d) {
-        return d.keys().hasOnly(['name', 'logo', 'logoTried', 'createdAt'])
+        return d.keys().hasOnly(['name', 'logo', 'logoTried', 'logoSource', 'createdAt', 'description', 'website', 'industry', 'color', 'settings'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && (!('logoTried' in d) || d.logoTried is bool)
+          && (!('logoSource' in d) || (d.logoSource is string && d.logoSource.size() <= 12))
+          && (!('description' in d) || (d.description is string && d.description.size() <= 400))
+          && (!('website' in d) || (d.website is string && d.website.size() <= 200))
+          && (!('industry' in d) || (d.industry is string && d.industry.size() <= 40))
+          && (!('color' in d) || (d.color is string && d.color.size() <= 7))
+          && (!('settings' in d) || d.settings is map)
           && (!('logo' in d) || (d.logo is string && d.logo.size() <= 80000));
       }
       allow read: if signedIn() && request.auth.uid == uid;

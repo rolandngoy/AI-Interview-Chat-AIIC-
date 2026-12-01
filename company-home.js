@@ -50,8 +50,8 @@
     return s;
   }
 
-  const VIEWS = ['cLoading', 'cNotCompany', 'cDashView', 'cListView', 'cPartView', 'cEditView', 'cReviewView', 'cApplicantView'];
-  const NAV_OF = { cDashView: 'dash', cListView: 'interviews', cEditView: 'create', cReviewView: 'interviews', cApplicantView: 'participants' };
+  const VIEWS = ['cLoading', 'cNotCompany', 'cSettingsView', 'cDashView', 'cListView', 'cPartView', 'cEditView', 'cReviewView', 'cApplicantView'];
+  const NAV_OF = { cSettingsView: 'settings', cDashView: 'dash', cListView: 'interviews', cEditView: 'create', cReviewView: 'interviews', cApplicantView: 'participants' };
   let partMode = 'participants'; // what the Participants page shows: everyone, or only people with results
   let backTo = 'cDashView';      // where Back / Cancel returns to
   const MAIN_VIEWS = ['cDashView', 'cListView', 'cPartView'];
@@ -350,7 +350,7 @@
   const localKey = () => 'aiic_company_' + (user ? user.uid : '');
   const readLocal = () => { try { return JSON.parse(localStorage.getItem(localKey())); } catch (e) { return null; } };
   const writeLocal = (p) => { try { localStorage.setItem(localKey(), JSON.stringify(p)); } catch (e) {} };
-  const persist = (p) => { writeLocal(p); return A.saveCompany(user.uid, Object.assign({ createdAt: Date.now() }, p)).catch(function () {}); };
+  const persist = (p) => { writeLocal(p); return A.saveCompany(user.uid, JSON.parse(JSON.stringify(Object.assign({ createdAt: Date.now() }, p)))).catch(function () {}); };
   const companyName = () => (profile && profile.name) || (mine[0] && mine[0].company) || '';
   function paintLogo(box, small) {
     box.textContent = '';
@@ -379,10 +379,19 @@
   async function setCompanyName(raw) {
     const name = String(raw || '').trim().slice(0, 80);
     if (!name || (profile && profile.name === name)) { renderBrand(); return; }
-    profile = { name: name };            // a new name means a new logo
+    profile = Object.assign({}, profile, { name: name });
+    if (profile.logoSource !== 'upload') { delete profile.logo; delete profile.logoSource; delete profile.logoTried; } // a new name means a new logo
     persist(profile); renderBrand();
+    await autoLogo(name);
+  }
+  // Looks the logo up from the name (unless the owner uploaded their own) and keeps it.
+  async function autoLogo(name) {
     const logo = await A.findLogo(name);
-    if (profile && profile.name === name && logo) { profile = { name: name, logo: logo }; persist(profile); renderBrand(); }
+    if (!profile || profile.name !== name || profile.logoSource === 'upload') return !!logo;
+    profile = Object.assign({}, profile, { logoTried: true });
+    if (logo) { profile.logo = logo; profile.logoSource = 'auto'; }
+    persist(profile); renderBrand();
+    return !!logo;
   }
   (function nameEditor() {
     const label = $('caCompany'), input = $('caCompanyInput');
@@ -410,6 +419,7 @@
     if (key === 'dash') show('cDashView');
     else if (key === 'interviews') show('cListView');
     else if (key === 'create') openEditor(null);
+    else if (key === 'settings') { fillSettings(); show('cSettingsView'); }
     else if (key === 'participants' || key === 'results') { partMode = key; renderParticipants(); show('cPartView'); }
   }
   document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => go(b.dataset.nav)));
@@ -609,8 +619,8 @@
     draftQs = a ? a.questions.slice() : [];
     draftLimits = draftQs.map((_, i) => (a && a.timeLimits && a.timeLimits[i]) || 0);
     const same = draftLimits.length && draftLimits.every((x) => x === draftLimits[0]);
-    $('eDefaultTime').value = a ? (same ? String(draftLimits[0]) : (draftLimits.length ? 'mixed' : '120')) : '120';
-    if (!a) draftLimits = draftQs.map(() => 120);
+    $('eDefaultTime').value = a ? (same ? String(draftLimits[0]) : (draftLimits.length ? 'mixed' : String(defTime()))) : String(defTime());
+    if (!a) draftLimits = draftQs.map(() => defTime());
     $('eOwn').value = '';
     $('eBank').open = !a;
     renderQs();
@@ -681,6 +691,7 @@
     const data = {
       code: editing ? editing.code : A.newId(), ownerUid: user.uid, ownerEmail: (user.email || '').toLowerCase(),
       company: company, title: title, role: role, questions: questions.slice(0, MAX_Q), timeLimits: kept.map((x) => x.t).slice(0, MAX_Q), candidates: emails.good.slice(0, 300), candidateNames: emails.names,
+      aiScoring: editing && typeof editing.aiScoring === 'boolean' ? editing.aiScoring : aiScoringDefault(),
       createdAt: editing ? editing.createdAt : Date.now(), updatedAt: Date.now()
     };
     $('eSave').disabled = true;
@@ -798,6 +809,152 @@
     if (!emails.length) $('rList').appendChild(el('p', 'co-empty', 'No candidates yet. Add their emails with Edit.'));
   }
 
+
+  /* ---------- company settings ---------- */
+  const INDUSTRIES = ['Technology', 'Healthcare', 'Finance & Banking', 'Education', 'Retail & E-commerce', 'Manufacturing', 'Hospitality & Food', 'Legal', 'Construction', 'Transportation & Logistics', 'Media & Entertainment', 'Nonprofit', 'Government', 'Other'];
+  const DEFAULT_COLOR = '#4B3BD6';
+  const settingsOf = () => (profile && profile.settings) || {};
+  function defTime() { const t = settingsOf().defaultTime; return typeof t === 'number' && TIMES.some((x) => x[0] === t) ? t : 120; }
+  function aiScoringDefault() { return settingsOf().aiScoring !== false; }
+  const HEX = /^#[0-9a-f]{6}$/i;
+  function lighten(hex, k) {
+    const n = parseInt(hex.slice(1), 16), ch = [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.round(v + (255 - v) * k));
+    return '#' + ch.map((v) => v.toString(16).padStart(2, '0')).join('');
+  }
+  function applyColor() {
+    const c = profile && profile.color && HEX.test(profile.color) ? profile.color : DEFAULT_COLOR;
+    document.body.style.setProperty('--ca-primary', c);
+    document.body.style.setProperty('--ca-primary-2', c === DEFAULT_COLOR ? '#6A4DF0' : lighten(c, 0.22));
+    document.body.style.setProperty('--ca-soft', lighten(c, 0.9));
+  }
+  function paintBox(box, big) {
+    box.textContent = '';
+    if (profile && profile.logo) { const img = el('img'); img.src = profile.logo; img.alt = ''; box.appendChild(img); }
+    else if (companyName()) box.textContent = companyName().trim()[0].toUpperCase();
+    else if (big) box.innerHTML = BUILDING;
+  }
+  function fillSettings() {
+    const p = profile || {};
+    $('sName').value = p.name || companyName();
+    $('sDesc').value = p.description || '';
+    $('sSite').value = p.website || '';
+    const ind = $('sIndustry');
+    if (!ind.options.length) {
+      const none = el('option', null, 'Select an industry'); none.value = ''; ind.appendChild(none);
+      INDUSTRIES.forEach((i) => { const o = el('option', null, i); o.value = i; ind.appendChild(o); });
+      TIMES.forEach(function (t) { const o = el('option', null, t[1]); o.value = String(t[0]); $('sTime').appendChild(o); });
+    }
+    ind.value = p.industry || '';
+    const col = p.color && HEX.test(p.color) ? p.color : DEFAULT_COLOR;
+    $('sColor').value = col; $('sColorHex').value = col.toUpperCase();
+    $('sTime').value = String(defTime());
+    $('sAi').checked = aiScoringDefault();
+    $('sAccount').textContent = (user && (user.email || user.name)) || '';
+    $('sMsg').textContent = '';
+    paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false);
+    $('sLogoRemove').disabled = !(p.logo);
+    setStab('profile');
+  }
+  const SOON = {
+    team: ['Team & Access', 'Invite teammates, set their roles and control who can see results. This is coming soon.'],
+    integrations: ['Integrations', 'Connect your applicant tracking system, calendar and Slack. This is coming soon.'],
+    billing: ['Billing & Plan', 'Plans, invoices and payment details will live here. This is coming soon.']
+  };
+  function setStab(which) {
+    document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
+    const soon = SOON[which];
+    $('sGrid').classList.toggle('hidden', !!soon);
+    $('sSoon').classList.toggle('hidden', !soon);
+    $('sSave').classList.toggle('hidden', !!soon);
+    if (soon) { $('sSoonTitle').textContent = soon[0]; $('sSoonText').textContent = soon[1]; }
+    else if (which === 'interview') $('sInterviewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  document.querySelectorAll('.ca-stab').forEach((b) => b.addEventListener('click', () => setStab(b.dataset.stab)));
+
+  $('sColor').addEventListener('input', function () { $('sColorHex').value = this.value.toUpperCase(); });
+  $('sColorHex').addEventListener('input', function () { if (HEX.test(this.value.trim())) $('sColor').value = this.value.trim(); });
+
+  // Shrinks a chosen logo to a small data URL (so it can live in the company's Firestore document).
+  function readLogo(file) {
+    return new Promise(function (resolve, reject) {
+      if (!/^image\//.test(file.type)) return reject(new Error('Choose an image file (PNG, JPG, WebP or GIF).'));
+      if (file.size > 8 * 1024 * 1024) return reject(new Error('That file is too large. Use one under 8 MB.'));
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        for (const max of [192, 128, 96]) {
+          const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          const out = c.toDataURL('image/png');
+          if (out.length <= 70000) return resolve(out);
+        }
+        reject(new Error('That logo is too detailed to save. Try a simpler or smaller image.'));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('That image could not be read.')); };
+      img.src = url;
+    });
+  }
+  const say = (t, ok) => { const m = $('sMsg'); m.className = 'ca-msg' + (ok ? ' is-ok' : ''); m.textContent = t; };
+  function logoChanged() { persist(profile); renderBrand(); paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !profile.logo; }
+  $('sLogoChange').addEventListener('click', () => $('sLogoFile').click());
+  $('sLogoFile').addEventListener('change', async function () {
+    const f = this.files[0]; this.value = '';
+    if (!f) return;
+    try {
+      const logo = await readLogo(f);
+      profile = Object.assign({}, profile, { logo: logo, logoSource: 'upload', logoTried: true, name: (profile && profile.name) || $('sName').value.trim() || companyName() });
+      if (!profile.name) { say('Enter a company name first.', false); delete profile.logo; return; }
+      logoChanged(); say('Logo updated.', true);
+    } catch (err) { say(err.message, false); }
+  });
+  $('sLogoRemove').addEventListener('click', function () {
+    if (!profile || !profile.logo) return;
+    profile = Object.assign({}, profile, { logoTried: true }); delete profile.logo; delete profile.logoSource;
+    logoChanged(); say('Logo removed.', true);
+  });
+  $('sLogoFind').addEventListener('click', async function () {
+    const name = $('sName').value.trim() || companyName();
+    if (!name) { say('Enter a company name first.', false); return; }
+    this.disabled = true; say('Looking for your logo…', true);
+    try {
+      profile = Object.assign({}, profile, { name: (profile && profile.name) || name });
+      if (profile.logoSource === 'upload') { delete profile.logoSource; }
+      const found = await autoLogo(profile.name);
+      paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !(profile && profile.logo);
+      say(found ? 'Logo found.' : 'No logo was found for that name. You can upload one with Change Logo.', found);
+    } finally { this.disabled = false; }
+  });
+
+  function cleanSite(v) {
+    v = v.trim();
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'https://' + v;
+    try { const u = new URL(v); if (!/^https?:$/.test(u.protocol) || u.hostname.indexOf('.') === -1) return null; return u.href.replace(/\/$/, '').slice(0, 200); } catch (e) { return null; }
+  }
+  $('sSave').addEventListener('click', async function () {
+    const name = $('sName').value.trim();
+    if (!name) { say('Enter your company name.', false); $('sName').focus(); return; }
+    const site = cleanSite($('sSite').value);
+    if (site === null) { say('That website does not look right. Try something like https://yourcompany.com.', false); $('sSite').focus(); return; }
+    const hex = $('sColorHex').value.trim();
+    if (!HEX.test(hex)) { say('Use a color code like #4B3BD6.', false); $('sColorHex').focus(); return; }
+    const renamed = !profile || profile.name !== name;
+    const next = Object.assign({}, profile, {
+      name: name, description: $('sDesc').value.trim().slice(0, 400), website: site, industry: $('sIndustry').value,
+      color: hex.toUpperCase(), settings: { defaultTime: parseInt($('sTime').value, 10) || 0, aiScoring: $('sAi').checked }
+    });
+    if (renamed && next.logoSource !== 'upload') { delete next.logo; delete next.logoSource; delete next.logoTried; }
+    profile = next;
+    this.disabled = true;
+    try {
+      await persist(profile);
+      applyColor(); renderBrand(); say('Saved.', true);
+      if (renamed && profile.logoSource !== 'upload') autoLogo(name).then(() => { paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !(profile && profile.logo); });
+    } finally { this.disabled = false; }
+  });
+  $('sLogout').addEventListener('click', () => { AIIC_AUTH.signOut().then(() => { window.location.href = '/company'; }); });
+
   /* ---------- start ---------- */
   (function fillRoles() {
     const dl = $('eRoles'), sel = $('eBankRole');
@@ -832,10 +989,8 @@
     profile = A.getCompany() || readLocal();
     renderBrand();
     // An older account that has a name but no logo yet: look it up once.
-    if (profile && profile.name && !profile.logo) {
-      const name = profile.name;
-      A.findLogo(name).then(function (logo) { if (logo && profile && profile.name === name) { profile = { name: name, logo: logo }; persist(profile); renderBrand(); } });
-    }
+    if (profile && profile.name && !profile.logo && !profile.logoTried) autoLogo(profile.name);
+    applyColor();
     loadList('cDashView');
   });
 })();

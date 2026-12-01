@@ -788,6 +788,7 @@
   async function loadAiFeedback() {
     const my = ++feedbackToken;
     $('ivRetryFeedback').classList.add('hidden');
+    if (assessment && assessment.aiScoring === false) { $('ivFeedbackStatus').textContent = 'These are automatic scores.'; return; }
     if (feedbackOff || !window.AIIC_AUTH || !AIIC_AUTH.configured || !AIIC_AUTH.auth || !AIIC_AUTH.auth.currentUser) {
       $('ivFeedbackStatus').textContent = 'These are automatic scores. Detailed AI feedback is not available right now.';
       return;
