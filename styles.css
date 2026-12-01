@@ -971,3 +971,11 @@ body.co-app { --ca-nav: #0B0F20; --ca-side: #0E1228; --ca-main: #F3F4FB; --ca-in
 
 .ca-twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 520px) { .ca-twocol { grid-template-columns: 1fr; } }
+
+/* Practice-question picker */
+.co-bank-pick { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.co-bank-pick .co-field { max-width: none; }
+.co-bank-tools { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.co-bank-tools .mono { margin-right: auto; color: var(--dimmer); }
+.co-src { font-style: normal; color: var(--dimmer); font-size: 12.5px; }
+@media (max-width: 640px) { .co-bank-pick { grid-template-columns: 1fr; } }

@@ -251,9 +251,20 @@
           <details class="co-bank" id="eBank">
             <summary>Add from the practice questions</summary>
             <div class="co-bank-body">
-              <label class="co-field"><span class="mono small">Role</span>
-                <select class="co-input" id="eBankRole"></select>
-              </label>
+              <p class="co-sub">Pick a general theme (teamwork, leadership, customer service…) or a role, or search every question below.</p>
+              <div class="co-bank-pick">
+                <label class="co-field"><span class="mono small">Theme or role</span>
+                  <select class="co-input" id="eBankRole"></select>
+                </label>
+                <label class="co-field"><span class="mono small">Search all questions</span>
+                  <input class="co-input" id="eBankSearch" type="search" maxlength="60" placeholder="e.g. deadline, customer, conflict" autocomplete="off">
+                </label>
+              </div>
+              <div class="co-bank-tools">
+                <span class="mono small" id="eBankCount"></span>
+                <button type="button" class="btn btn-ghost btn-sm" id="eBankAll">Select all</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="eBankNone">Clear</button>
+              </div>
               <div class="co-bank-list" id="eBankList"></div>
               <button type="button" class="btn btn-teal btn-sm" id="eBankAdd">Add selected questions</button>
             </div>
@@ -298,6 +309,7 @@
   <script src="store.js"></script>
   <script src="profile.js"></script>
   <script src="questions.js"></script>
+  <script src="company-questions.js"></script>
   <script src="grades.js"></script>
   <script src="assessments.js"></script>
   <script src="company-home.js"></script>

@@ -28,7 +28,8 @@
     'Describe a time you helped a teammate who was struggling.',
     'Tell me about something you are proud of that you accomplished at work or school.'
   ];
-  const BANK = Object.assign({ 'General (behavioral)': GENERAL }, window.AIIC_ROLE_QUESTIONS || {});
+  const THEMES = Object.assign({ 'General (behavioral)': GENERAL }, window.AIIC_COMPANY_QUESTIONS || {}); // themes that fit any role
+  const BANK = Object.assign({}, THEMES, window.AIIC_ROLE_QUESTIONS || {});
   const MAX_Q = 30;
 
   let user = null;
@@ -538,24 +539,46 @@
     return added;
   }
 
+  const SEARCH_CAP = 150;
   function renderBank() {
     const role = $('eBankRole').value;
+    const q = $('eBankSearch').value.trim().toLowerCase();
     const box = $('eBankList');
     box.replaceChildren();
-    (BANK[role] || []).forEach(function (q, i) {
+    let items = [];
+    if (q) {
+      const seen = new Set();
+      Object.keys(BANK).forEach(function (k) {
+        BANK[k].forEach(function (text) { if (text.toLowerCase().indexOf(q) !== -1 && !seen.has(text)) { seen.add(text); items.push({ text: text, src: k }); } });
+      });
+    } else {
+      items = (BANK[role] || []).map((text) => ({ text: text, src: '' }));
+    }
+    const total = items.length;
+    items = items.slice(0, SEARCH_CAP);
+    items.forEach(function (it, i) {
       const id = 'bank' + i;
       const row = el('label', 'co-check');
       row.htmlFor = id;
-      const cb = el('input'); cb.type = 'checkbox'; cb.id = id; cb.value = q;
-      if (draftQs.indexOf(q) !== -1) { cb.checked = true; cb.disabled = true; }
-      row.append(cb, el('span', null, q));
+      const cb = el('input'); cb.type = 'checkbox'; cb.id = id; cb.value = it.text;
+      if (draftQs.indexOf(it.text) !== -1) { cb.checked = true; cb.disabled = true; }
+      const t = el('span'); t.append(document.createTextNode(it.text));
+      if (it.src) t.append(el('em', 'co-src', ' · ' + it.src));
+      row.append(cb, t);
       box.appendChild(row);
     });
+    if (q && !total) box.appendChild(el('p', 'co-empty', 'No questions match that search.'));
+    $('eBankCount').textContent = q ? total + ' match' + (total === 1 ? '' : 'es') + (total > SEARCH_CAP ? ' (showing ' + SEARCH_CAP + ')' : '') : total + ' questions';
   }
+  const bankBoxes = () => Array.from($('eBankList').querySelectorAll('input[type=checkbox]:not(:disabled)'));
+  $('eBankAll').addEventListener('click', () => bankBoxes().forEach((c) => { c.checked = true; }));
+  $('eBankNone').addEventListener('click', () => bankBoxes().forEach((c) => { c.checked = false; }));
+  $('eBankSearch').addEventListener('input', renderBank);
 
   function pickBankRole(role) {
     const sel = $('eBankRole');
     sel.value = BANK[role] ? role : 'General (behavioral)';
+    $('eBankSearch').value = '';
     renderBank();
   }
 
@@ -768,10 +791,15 @@
   /* ---------- start ---------- */
   (function fillRoles() {
     const dl = $('eRoles'), sel = $('eBankRole');
+    const themes = el('optgroup'); themes.label = 'General themes (any role)';
+    const roles = el('optgroup'); roles.label = 'Roles';
     Object.keys(BANK).forEach(function (r) {
-      if (r !== 'General (behavioral)') { const o = el('option'); o.value = r; dl.appendChild(o); }
-      const o2 = el('option', null, r); o2.value = r; sel.appendChild(o2);
+      const isTheme = Object.prototype.hasOwnProperty.call(THEMES, r);
+      if (!isTheme) { const o = el('option'); o.value = r; dl.appendChild(o); }
+      const o2 = el('option', null, r); o2.value = r;
+      (isTheme ? themes : roles).appendChild(o2);
     });
+    sel.append(themes, roles);
   })();
 
   (function fillTimes() {
