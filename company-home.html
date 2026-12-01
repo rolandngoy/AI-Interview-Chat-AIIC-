@@ -272,6 +272,58 @@
           </div>
         </section>
 
+        <section id="sTeam" class="hidden">
+          <div class="ca-team-grid">
+            <div class="ca-team-main">
+              <div class="ca-int-hero">
+                <div><h2>Team &amp; Access</h2><p>Manage your team members, roles, and permissions.</p></div>
+                <svg viewBox="0 0 220 120" aria-hidden="true"><circle cx="74" cy="46" r="15" fill="var(--ca-primary-2)" opacity=".75"/><path d="M44 96c0-18 13-30 30-30s30 12 30 30z" fill="var(--ca-primary-2)" opacity=".75"/><circle cx="148" cy="46" r="15" fill="var(--ca-primary-2)" opacity=".75"/><path d="M118 96c0-18 13-30 30-30s30 12 30 30z" fill="var(--ca-primary-2)" opacity=".75"/><circle cx="111" cy="34" r="19" fill="var(--ca-primary)"/><path d="M80 100c0-22 14-36 31-36s31 14 31 36z" fill="var(--ca-primary)"/><path d="M111 62l22 8v14c0 14-9 23-22 28-13-5-22-14-22-28V70z" fill="#FFFFFF"/><path d="M100 86l8 8 14-16" fill="none" stroke="var(--ca-primary)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+
+              <section class="ca-card">
+                <div class="ca-team-bar">
+                  <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c2 .6 3.3 2.4 3.6 5.2"/></svg>Team Members <span id="tCount"></span></h2>
+                  <span class="ca-inwrap ca-team-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tSearch" class="ca-input ca-input-ic" type="search" placeholder="Search team members…" aria-label="Search team members" autocomplete="off"></span>
+                  <button type="button" class="btn btn-teal btn-md" id="tInviteBtn">+ Invite Member</button>
+                </div>
+
+                <form id="tInvite" class="ca-team-form hidden" novalidate>
+                  <div class="ca-twocol">
+                    <label class="ca-field"><span>Full name</span><input id="tName" class="ca-input" maxlength="80" autocomplete="off" placeholder="Alicia Kim"></label>
+                    <label class="ca-field"><span>Work email</span><input id="tEmail" class="ca-input" type="email" maxlength="120" autocomplete="off" placeholder="alicia@yourcompany.com"></label>
+                  </div>
+                  <label class="ca-field ca-team-role"><span>Role</span><select id="tRole" class="ca-input"></select></label>
+                  <div class="ca-int-btns">
+                    <button type="submit" class="btn btn-teal btn-sm" id="tInviteGo">Send invite</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="tInviteCancel">Cancel</button>
+                  </div>
+                  <p class="ca-msg" id="tMsg" role="alert"></p>
+                </form>
+
+                <div class="ca-team-table" id="tTable"></div>
+                <p class="ca-team-note">Invited teammates are saved here as <strong>Pending</strong>. Letting them sign in to your company's interviews is coming soon, so for now they cannot open your dashboard.</p>
+              </section>
+            </div>
+
+            <div class="ca-team-side">
+              <section class="ca-card ca-compare">
+                <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>Roles &amp; Permissions</h2>
+                <p class="ca-sub ca-pad">Control what each role can do in AI Interview Chat.</p>
+                <div id="tRoles"></div>
+              </section>
+              <section class="ca-card">
+                <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/></svg>Access Controls</h2>
+                <div class="ca-srow is-soon"><div><strong>Require 2FA for all team members <em>Soon</em></strong><span>Make every teammate use two-factor sign-in.</span></div>
+                  <label class="ca-switch"><input type="checkbox" disabled aria-label="Require 2FA (coming soon)"><i></i></label></div>
+                <div class="ca-srow"><div><strong>Restrict invites to my domain</strong><span>Only allow invites to emails that end with the domain below.</span></div>
+                  <label class="ca-switch"><input type="checkbox" id="tDomOn" aria-label="Restrict invites by email domain"><i></i></label></div>
+                <label class="ca-field ca-dom hidden" id="tDomRow"><span>Allowed domain</span><input id="tDom" class="ca-input" maxlength="60" autocomplete="off" placeholder="@yourcompany.com"></label>
+                <p class="ca-msg" id="tDomMsg" role="status"></p>
+              </section>
+            </div>
+          </div>
+        </section>
+
         <section id="sSoon" class="ca-card ca-soon hidden">
           <h2 class="ca-h2" id="sSoonTitle">Coming soon</h2>
           <p class="ca-sub" id="sSoonText"></p>

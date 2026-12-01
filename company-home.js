@@ -856,21 +856,21 @@
     $('sLogoRemove').disabled = !(p.logo);
     setStab('profile');
   }
-  const SOON = {
-    team: ['Team & Access', 'Invite teammates, set their roles and control who can see results. This is coming soon.']
-  };
+  const SOON = {};
   function setStab(which) {
     document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
     const soon = SOON[which];
-    const integ = which === 'integrations', bill = which === 'billing';
-    $('sGrid').classList.toggle('hidden', !!soon || integ || bill);
+    const integ = which === 'integrations', bill = which === 'billing', team = which === 'team';
+    $('sGrid').classList.toggle('hidden', !!soon || integ || bill || team);
     $('sIntegrations').classList.toggle('hidden', !integ);
     $('sBilling').classList.toggle('hidden', !bill);
+    $('sTeam').classList.toggle('hidden', !team);
     $('sSoon').classList.toggle('hidden', !soon);
-    $('sSave').classList.toggle('hidden', !!soon || integ || bill);
-    $('sMsg').classList.toggle('hidden', !!soon || integ || bill);
+    $('sSave').classList.toggle('hidden', !!soon || integ || bill || team);
+    $('sMsg').classList.toggle('hidden', !!soon || integ || bill || team);
     if (integ) fillIntegrations();
     if (bill) fillBilling();
+    if (team) fillTeam();
     if (soon) { $('sSoonTitle').textContent = soon[0]; $('sSoonText').textContent = soon[1]; }
     else if (which === 'interview') $('sInterviewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -961,6 +961,119 @@
   $('sLogout').addEventListener('click', () => { AIIC_AUTH.signOut().then(() => { window.location.href = '/company'; }); });
 
 
+
+
+  /* ---------- team & access (a roster for now: invited teammates are recorded as Pending) ---------- */
+  const ROLES = {
+    admin: { name: 'Company Admin', cls: 'is-admin', access: 'Full access', desc: 'Full access to all features, settings, billing, and team.' },
+    recruiter: { name: 'Recruiter', cls: 'is-rec', access: 'Create & manage interviews, view results', desc: 'Create and manage interviews, invite candidates, and view results.' },
+    interviewer: { name: 'Interviewer', cls: 'is-int', access: 'Conduct interviews, view candidate results', desc: 'Conduct interviews and view assigned results.' },
+    viewer: { name: 'Viewer', cls: 'is-view', access: 'View interviews and results only', desc: 'View interviews and results only (no editing).' }
+  };
+  const ROLE_ICON = {
+    admin: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
+    recruiter: 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5',
+    interviewer: 'M5 5h14a1 1 0 0 1 1 1v9H4V6a1 1 0 0 1 1-1zM2 19h20',
+    viewer: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'
+  };
+  const MAX_TEAM = 25;
+  const teamOf = () => (profile && Array.isArray(profile.team) ? profile.team : []);
+  const initialsOf = (n, e) => { const w = String(n || e || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
+  const AV = ['#5B45E6', '#2E7D6B', '#B4541F', '#8A3FB5', '#2B6CB0', '#B0354A'];
+  const avColor = (s) => AV[Array.from(String(s)).reduce((n, c) => n + c.charCodeAt(0), 0) % AV.length];
+  function saveTeam(patch) {
+    profile = Object.assign({}, profile, patch);
+    if (!profile.name) profile.name = companyName() || (user && user.name) || 'Company';
+    return persist(profile);
+  }
+  function teamRows() {
+    const me = { self: true, name: (user && user.name) || '', email: (user && user.email) || '', role: 'admin', status: 'active' };
+    return [me].concat(teamOf().map((m) => Object.assign({}, m, { status: 'pending' })));
+  }
+  function renderTeam() {
+    const q = $('tSearch').value.trim().toLowerCase();
+    const all = teamRows();
+    $('tCount').textContent = '(' + all.length + ')';
+    const list = all.filter((m) => !q || (m.name + ' ' + m.email + ' ' + ROLES[m.role].name).toLowerCase().indexOf(q) !== -1);
+    const box = $('tTable'); box.replaceChildren();
+    const head = el('div', 'ca-team-row is-head'); ['Name', 'Role', 'Access', 'Status', ''].forEach((t) => head.appendChild(el('span', null, t))); box.appendChild(head);
+    list.forEach(function (m) {
+      const r = ROLES[m.role];
+      const row = el('div', 'ca-team-row');
+      const who = el('span', 'ca-team-who');
+      const av = el('i', 'ca-av', initialsOf(m.name, m.email)); av.style.background = avColor(m.email || m.name);
+      const nm = el('span'); nm.append(el('strong', null, m.name || m.email), el('em', null, m.email));
+      who.append(av, nm);
+      const role = el('span'); role.appendChild(el('b', 'ca-role ' + r.cls, r.name));
+      const st = el('span'); st.appendChild(el('b', 'ca-status ' + (m.status === 'active' ? 'is-active' : 'is-pending'), m.status === 'active' ? 'Active' : 'Pending'));
+      const act = el('span', 'ca-team-act');
+      if (!m.self) {
+        const more = el('button', 'ca-more', '⋯'); more.type = 'button'; more.setAttribute('aria-label', 'Actions for ' + (m.name || m.email)); more.setAttribute('aria-haspopup', 'menu');
+        more.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const items = Object.keys(ROLES).filter((k) => k !== m.role).map((k) => ({ label: 'Make ' + ROLES[k].name, run: () => { saveTeam({ team: teamOf().map((x) => x.email === m.email ? Object.assign({}, x, { role: k }) : x) }); renderTeam(); } }));
+          items.push({ label: 'Remove', danger: true, run: () => { if (confirm('Remove ' + (m.name || m.email) + ' from the team?')) { saveTeam({ team: teamOf().filter((x) => x.email !== m.email) }); renderTeam(); } } });
+          popMenu(more, row, items);
+        });
+        act.appendChild(more);
+      }
+      row.append(who, role, el('span', 'ca-team-acc', r.access), st, act);
+      box.appendChild(row);
+    });
+    if (!list.length) box.appendChild(el('p', 'ca-empty', 'No team members match that search.'));
+  }
+  function fillTeam() {
+    const sel = $('tRole');
+    if (!sel.options.length) {
+      Object.keys(ROLES).filter((k) => k !== 'admin').forEach((k) => { const o = el('option', null, ROLES[k].name); o.value = k; sel.appendChild(o); });
+      const rb = $('tRoles');
+      Object.keys(ROLES).forEach(function (k) {
+        const r = ROLES[k], row = el('div', 'ca-why-i');
+        const ic = el('span', 'ca-int-ic'); ic.appendChild(svg([ROLE_ICON[k]]));
+        const t = el('div'); t.append(el('strong', null, r.name), el('span', null, r.desc));
+        row.append(ic, t); rb.appendChild(row);
+      });
+    }
+    const acc = (profile && profile.access) || {};
+    $('tDomOn').checked = !!acc.domainOn; $('tDom').value = acc.domain || ''; $('tDomRow').classList.toggle('hidden', !acc.domainOn);
+    $('tDomMsg').textContent = ''; $('tInvite').classList.add('hidden'); $('tSearch').value = '';
+    renderTeam();
+  }
+  const cleanDomain = (v) => { v = String(v || '').trim().toLowerCase().replace(/^@/, ''); return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v) ? v : ''; };
+  $('tSearch').addEventListener('input', renderTeam);
+  $('tInviteBtn').addEventListener('click', function () {
+    $('tInvite').classList.toggle('hidden'); $('tMsg').textContent = '';
+    const acc = (profile && profile.access) || {};
+    if (acc.domainOn && acc.domain && !$('tEmail').value) $('tEmail').placeholder = 'name@' + acc.domain;
+    $('tName').focus();
+  });
+  $('tInviteCancel').addEventListener('click', () => { $('tInvite').classList.add('hidden'); });
+  $('tInvite').addEventListener('submit', async function (e) {
+    e.preventDefault();
+    const m = $('tMsg'); m.className = 'ca-msg'; m.textContent = '';
+    const name = A.cleanName($('tName').value), email = $('tEmail').value.trim().toLowerCase(), role = $('tRole').value;
+    if (!name) { m.textContent = 'Enter the teammate\'s full name.'; $('tName').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { m.textContent = 'Enter a valid email address.'; $('tEmail').focus(); return; }
+    if (teamRows().some((x) => (x.email || '').toLowerCase() === email)) { m.textContent = 'That email is already on the team.'; return; }
+    if (teamOf().length + 1 >= MAX_TEAM) { m.textContent = 'A team can have up to ' + MAX_TEAM + ' members.'; return; }
+    const acc = (profile && profile.access) || {};
+    if (acc.domainOn && acc.domain && email.split('@')[1] !== acc.domain) { m.textContent = 'Invites are limited to @' + acc.domain + ' addresses. Change this under Access Controls.'; return; }
+    $('tInviteGo').disabled = true;
+    try {
+      await saveTeam({ team: teamOf().concat([{ name: name, email: email, role: role, invitedAt: Date.now() }]) });
+      $('tName').value = ''; $('tEmail').value = ''; $('tInvite').classList.add('hidden');
+      renderTeam();
+    } finally { $('tInviteGo').disabled = false; }
+  });
+  async function saveAccess() {
+    const on = $('tDomOn').checked, dom = cleanDomain($('tDom').value), m = $('tDomMsg');
+    $('tDomRow').classList.toggle('hidden', !on);
+    if (on && !dom) { m.className = 'ca-msg'; m.textContent = 'Enter a domain like @yourcompany.com to turn this on.'; return; }
+    await saveTeam({ access: { domainOn: on, domain: on ? dom : cleanDomain($('tDom').value) } });
+    m.className = 'ca-msg is-ok'; m.textContent = on ? 'Saved. New invites must end with @' + dom + '.' : 'Saved.';
+  }
+  $('tDomOn').addEventListener('change', saveAccess);
+  $('tDom').addEventListener('change', saveAccess);
 
   /* ---------- billing & plan (no payments yet: every company is on the Free plan) ---------- */
   function fillBilling() {
