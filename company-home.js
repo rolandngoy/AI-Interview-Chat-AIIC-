@@ -960,7 +960,7 @@
 
 
   /* ---------- integrations ---------- */
-  const ATS_LIST = [['Workday', '#F5821F', 'W'], ['Greenhouse', '#24A47F', 'g'], ['Lever', '#5B6270', 'L'], ['BambooHR', '#73AC2B', 'b']];
+  const ATS_LIST = [['Workday', '#F5821F', 'W'], ['Greenhouse', '#24A47F', 'g'], ['Indeed', '#2164F3', 'i'], ['Glassdoor', '#0CAA41', 'G'], ['LinkedIn', '#0A66C2', 'in']];
   const intOf = () => (profile && profile.integrations) || {};
   function saveIntegrations(patch) {
     const next = Object.assign({}, intOf(), patch);
