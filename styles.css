@@ -1066,3 +1066,7 @@ textarea.ca-input { resize: vertical; min-height: 84px; }
 @media (max-width: 1100px) { .ca-int-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .ca-int-hero svg { display: none; } .ca-int-head { flex-wrap: wrap; } }
 .ca-chip.is-picked::after { content: '✓'; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--ca-primary); color: #FFFFFF; font-size: 13px; }
+
+.ca-int-body .ca-row-in { display: flex; gap: 10px; align-items: center; }
+.ca-int-body .ca-row-in .ca-input { flex: 1; min-width: 0; }
+.co-due { max-width: 320px; margin-top: 4px; }

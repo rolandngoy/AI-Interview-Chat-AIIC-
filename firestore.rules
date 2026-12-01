@@ -59,6 +59,7 @@ service cloud.firestore {
           && d.role is string && d.role.size() <= 80
           && d.questions is list && d.questions.size() >= 1 && d.questions.size() <= 50
           && (!('timeLimits' in d) || (d.timeLimits is list && d.timeLimits.size() <= 50))
+          && (!('dueDate' in d) || (d.dueDate is string && d.dueDate.size() <= 10))
           && (!('candidateNames' in d) || (d.candidateNames is map && d.candidateNames.size() <= 300))
           && d.candidates is list && d.candidates.size() <= 300;
       }

@@ -128,6 +128,33 @@ async function getCompany(uid) {
   return snap.exists ? snap.data() : null;
 }
 
+// The company that owns a calendar-feed token: { uid }, or null. Server side only.
+async function findCompanyByCalendarToken(token) {
+  initFirebase();
+  const snap = await db.collection('companies').where('integrations.calendarToken', '==', token).limit(1).get();
+  return snap.empty ? null : { uid: snap.docs[0].id };
+}
+
+// A company's interviews with their sessions, shaped for the calendar feed.
+async function loadAssessmentsForCalendar(uid) {
+  initFirebase();
+  const snap = await db.collection('assessments').where('ownerUid', '==', uid).get();
+  const out = [];
+  for (const d of snap.docs.slice(0, 60)) {
+    const a = d.data();
+    const ss = await d.ref.collection('sessions').get();
+    out.push({
+      id: d.id, title: a.title || '', role: a.role || '', dueDate: a.dueDate || '', candidates: a.candidates || [], candidateNames: a.candidateNames || {},
+      sessions: ss.docs.map((x) => {
+        const s = x.data();
+        const f = s.finishedAt && typeof s.finishedAt.toMillis === 'function' ? s.finishedAt.toMillis() : (typeof s.date === 'number' ? s.date : 0);
+        return { email: s.email || '', name: s.name || '', complete: s.complete === true, grade: s.grade || '', whenMs: f, results: s.results };
+      })
+    });
+  }
+  return out;
+}
+
 // Sends JSON to a company's webhook. Refuses addresses that point inside a network (SSRF) and never follows redirects.
 async function postJson(url, kind, json) {
   const { checkUrl, isPrivateIp } = require('./notify');
@@ -164,4 +191,4 @@ async function consumeUsage(uid, day, limit, bucket) {
 
 function client() { init(); return anthropic; }
 
-module.exports = { getSession, markNotified, getCompany, postJson, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

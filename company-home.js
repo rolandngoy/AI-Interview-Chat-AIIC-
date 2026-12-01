@@ -615,6 +615,7 @@
     form.elements.company.value = a ? a.company : (last ? last.company : companyName());
     form.elements.title.value = a ? a.title : '';
     form.elements.role.value = a ? a.role : '';
+    form.elements.dueDate.value = a && a.dueDate ? a.dueDate : '';
     form.elements.candidates.value = a ? a.candidates.map((e) => (personName(a, e) ? personName(a, e) + ', ' : '') + e).join('\n') : '';
     draftQs = a ? a.questions.slice() : [];
     draftLimits = draftQs.map((_, i) => (a && a.timeLimits && a.timeLimits[i]) || 0);
@@ -690,7 +691,7 @@
 
     const data = {
       code: editing ? editing.code : A.newId(), ownerUid: user.uid, ownerEmail: (user.email || '').toLowerCase(),
-      company: company, title: title, role: role, questions: questions.slice(0, MAX_Q), timeLimits: kept.map((x) => x.t).slice(0, MAX_Q), candidates: emails.good.slice(0, 300), candidateNames: emails.names,
+      company: company, title: title, role: role, questions: questions.slice(0, MAX_Q), timeLimits: kept.map((x) => x.t).slice(0, MAX_Q), candidates: emails.good.slice(0, 300), candidateNames: emails.names, dueDate: /^\d{4}-\d{2}-\d{2}$/.test(f.dueDate.value) ? f.dueDate.value : '',
       aiScoring: editing && typeof editing.aiScoring === 'boolean' ? editing.aiScoring : aiScoringDefault(),
       createdAt: editing ? editing.createdAt : Date.now(), updatedAt: Date.now()
     };
@@ -973,17 +974,72 @@
   function paintIntegrations() {
     const cfg = intOf();
     const on = (id, yes) => { const p = $(id); p.textContent = yes ? 'Connected' : 'Not connected'; p.classList.toggle('is-on', yes); };
-    on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook);
+    on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook); on('iCalPill', !!cfg.calendarToken);
     $('iHookOff').classList.toggle('hidden', !cfg.webhookUrl); $('iSlackOff').classList.toggle('hidden', !cfg.slackWebhook);
     $('iHookUrl').value = cfg.webhookUrl || ''; $('iSlackUrl').value = cfg.slackWebhook || '';
     $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
+    $('iCalChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', !!cfg.calendarToken && c.dataset.cal === cfg.calendar));
+    paintCalendar();
   }
   function setBody(id, open) {
     $(id).classList.toggle('hidden', !open);
     const b = document.querySelector('[data-toggle="' + id + '"]'); if (b) b.setAttribute('aria-expanded', open);
   }
   const openBody = (id) => setBody(id, true);
+
+  /* ---- calendar: a private subscription link (iCalendar) that Google, Outlook and Apple calendars can follow ---- */
+  const CAL_LIST = [['google', 'Google Calendar', '#4285F4', 'G'], ['outlook', 'Microsoft Outlook', '#0A64C8', 'O'], ['apple', 'Apple Calendar', '#E5484D', '17']];
+  function newCalToken() {
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', buf = new Uint32Array(32);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, (n) => abc[n % abc.length]).join('');
+  }
+  const calHttps = () => location.origin + '/api/calendar-feed?t=' + intOf().calendarToken;
+  const calWebcal = () => calHttps().replace(/^https?:/, 'webcal:');
+  function paintCalendar() {
+    const cfg = intOf(), has = !!cfg.calendarToken;
+    $('iCalUrl').value = has ? calHttps() : '';
+    ['iCalCopy', 'iCalNew', 'iCalOff'].forEach((id) => { $(id).classList.toggle('hidden', !has); });
+    $('iCalUrl').closest('.ca-field').classList.toggle('hidden', !has);
+    const add = $('iCalAdd'); add.replaceChildren();
+    if (!has) return;
+    const mk = (text, onclick, ghost) => { const b = el('button', 'btn btn-' + (ghost ? 'ghost' : 'teal') + ' btn-sm', text); b.type = 'button'; b.addEventListener('click', onclick); add.appendChild(b); };
+    const pick = cfg.calendar || 'google';
+    if (pick === 'google') mk('Add to Google Calendar', () => window.open('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(calWebcal()), '_blank', 'noopener'));
+    if (pick === 'outlook') mk('Add to Outlook', () => window.open('https://outlook.live.com/calendar/0/addfromweb?url=' + encodeURIComponent(calHttps()) + '&name=' + encodeURIComponent('AI Interview Chat'), '_blank', 'noopener'));
+    if (pick === 'apple') mk('Add to Apple Calendar', () => { window.location.href = calWebcal(); });
+  }
+  function fillCalChips() {
+    const box = $('iCalChips');
+    if (box.children.length) return;
+    CAL_LIST.forEach(function (c) {
+      const b = el('button', 'ca-chip'); b.type = 'button'; b.dataset.cal = c[0];
+      const badge = el('b', null, c[3]); badge.style.background = c[2];
+      b.append(badge, document.createTextNode(c[1]));
+      b.addEventListener('click', async function () {
+        const cfg = intOf();
+        await saveIntegrations({ calendar: c[0], calendarToken: cfg.calendarToken || newCalToken() });
+        paintIntegrations(); openBody('iCalBody');
+        iSay('iCalMsg', 'Click the button above to add the calendar, or copy the link into ' + c[1] + '.', true);
+      });
+      box.appendChild(b);
+    });
+    $('iCalCopy').addEventListener('click', async function () {
+      try { await navigator.clipboard.writeText($('iCalUrl').value); iSay('iCalMsg', 'Link copied.', true); }
+      catch (e) { $('iCalUrl').select(); iSay('iCalMsg', 'Press Ctrl+C (or Cmd+C) to copy the selected link.', true); }
+    });
+    $('iCalNew').addEventListener('click', async function () {
+      if (!confirm('Make a new link? Calendars using the old link will stop updating.')) return;
+      await saveIntegrations({ calendarToken: newCalToken() }); paintIntegrations();
+      iSay('iCalMsg', 'New link made. Add it to your calendar again.', true);
+    });
+    $('iCalOff').addEventListener('click', async function () {
+      if (!confirm('Disconnect the calendar? The link will stop working.')) return;
+      await saveIntegrations({ calendarToken: '', calendar: '' }); paintIntegrations(); iSay('iCalMsg', 'Disconnected.', true);
+    });
+  }
   function fillIntegrations() {
+    fillCalChips();
     const box = $('iAtsChips');
     if (!box.children.length) {
       ATS_LIST.concat([['Other', '#667085', '+']]).forEach(function (a) {
