@@ -50,8 +50,8 @@
     return s;
   }
 
-  const VIEWS = ['cLoading', 'cNotCompany', 'cSettingsView', 'cDashView', 'cListView', 'cPartView', 'cEditView', 'cReviewView', 'cApplicantView'];
-  const NAV_OF = { cSettingsView: 'settings', cDashView: 'dash', cListView: 'interviews', cEditView: 'create', cReviewView: 'interviews', cApplicantView: 'participants' };
+  const VIEWS = ['cLoading', 'cNotCompany', 'cAnalyticsView', 'cSettingsView', 'cDashView', 'cListView', 'cPartView', 'cEditView', 'cReviewView', 'cApplicantView'];
+  const NAV_OF = { cAnalyticsView: 'analytics', cSettingsView: 'settings', cDashView: 'dash', cListView: 'interviews', cEditView: 'create', cReviewView: 'interviews', cApplicantView: 'participants' };
   let partMode = 'participants'; // what the Participants page shows: everyone, or only people with results
   let backTo = 'cDashView';      // where Back / Cancel returns to
   const MAIN_VIEWS = ['cDashView', 'cListView', 'cPartView'];
@@ -339,7 +339,7 @@
 
   // Redraws everything that depends on the interviews, codes and sessions.
   function renderAll() {
-    renderStats(); renderList(); renderDashTable(); renderParticipants();
+    renderStats(); renderList(); renderDashTable(); renderParticipants(); renderAnalytics();
     renderBrand();
   }
 
@@ -420,6 +420,7 @@
     else if (key === 'interviews') show('cListView');
     else if (key === 'create') openEditor(null);
     else if (key === 'settings') { fillSettings(); show('cSettingsView'); }
+    else if (key === 'analytics') { renderAnalytics(); show('cAnalyticsView'); }
     else if (key === 'participants' || key === 'results') { partMode = key; renderParticipants(); show('cPartView'); }
   }
   document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => go(b.dataset.nav)));
@@ -962,6 +963,154 @@
 
 
 
+
+
+  /* ---------- analytics ---------- */
+  const STRONG = 85, POTENTIAL = 70;
+  const outcomeOf = (n) => n >= STRONG ? 'strong' : n >= POTENTIAL ? 'potential' : 'no';
+  const OUTCOME = { strong: ['Strong Match', 'is-strong'], potential: ['Potential Match', 'is-pot'], no: ['Not a Match', 'is-no'] };
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const s_el = (tag, attrs) => { const n = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach((k) => n.setAttribute(k, attrs[k])); return n; };
+
+  function anStats(from, to) {
+    const made = mine.filter((a) => (a.createdAt || 0) >= from && (a.createdAt || 0) < to);
+    const invites = made.reduce((n, a) => n + a.candidates.length, 0);
+    const done = rows().filter((r) => r.s && r.s.complete && doneAt(r.s) >= from && doneAt(r.s) < to);
+    const scores = done.map((r) => scoreOf(r.s)).filter((n) => n != null);
+    return { created: made.length, invites: invites, completed: done.length, rate: invites ? Math.min(100, Math.round(done.length / invites * 100)) : null, score: avg(scores) == null ? null : Math.round(avg(scores)), done: done };
+  }
+  function anCards(cur, prev) {
+    const host = $('anStats'); host.replaceChildren();
+    const defs = [
+      ['people', 'Interviews Created', String(cur.created), cur.created, prev && prev.created, 'pct'],
+      ['clock', 'Invites Sent', String(cur.invites), cur.invites, prev && prev.invites, 'pct'],
+      ['check', 'Completed Interviews', String(cur.completed), cur.completed, prev && prev.completed, 'pct'],
+      ['bars', 'Completion Rate', cur.rate == null ? '—' : cur.rate + '%', cur.rate, prev && prev.rate, 'pp'],
+      ['bars', 'Average Score', cur.score == null ? '—' : cur.score + '%', cur.score, prev && prev.score, 'pp']
+    ];
+    defs.forEach(function (d) {
+      const card = el('div', 'ca-stat');
+      const ic = el('div', 'ca-stat-ic'); ic.appendChild(icon(d[0]));
+      const body = el('div', 'ca-stat-body'); body.append(el('div', 'ca-stat-n', d[2]), el('div', 'ca-stat-l', d[1]));
+      card.append(ic, body);
+      if (d[3] != null && d[4] != null && d[4] !== undefined) {
+        const delta = d[5] === 'pp' ? d[3] - d[4] : (d[4] ? Math.round((d[3] - d[4]) / d[4] * 100) : null);
+        if (delta) card.appendChild(el('span', 'ca-delta' + (delta < 0 ? ' is-bad' : ''), (delta > 0 ? '↑ +' : '↓ ') + delta + (d[5] === 'pp' ? ' pp' : '%')));
+      }
+      host.appendChild(card);
+    });
+  }
+
+  function niceMax(n) { if (n <= 5) return 5; const p = Math.pow(10, Math.floor(Math.log10(n))), f = n / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+  function drawChart(from, now) {
+    const box = $('anChart'); box.replaceChildren();
+    const sentEv = mine.filter((a) => a.createdAt).map((a) => [a.createdAt, a.candidates.length]);
+    const doneEv = rows().filter((r) => r.s && r.s.complete).map((r) => [doneAt(r.s), 1]);
+    const all = sentEv.concat(doneEv).filter((e) => e[0] > 0);
+    if (!all.length) { box.appendChild(el('p', 'ca-empty', 'No interview activity yet.')); return; }
+    const start = from || Math.min.apply(null, all.map((e) => e[0]));
+    const DAY = 86400000, startDay = Math.floor(start / DAY) * DAY, totalDays = Math.max(1, Math.ceil((now - startDay) / DAY));
+    const step = totalDays > 95 ? 7 : 1, n = Math.ceil(totalDays / step) + 1;
+    const sent = new Array(n).fill(0), done = new Array(n).fill(0);
+    const put = (arr, ev) => ev.forEach(function (e) { if (e[0] < startDay) { arr[0] += e[1]; return; } const i = Math.min(n - 1, Math.floor((e[0] - startDay) / DAY / step)); arr[i] += e[1]; });
+    put(sent, sentEv); put(done, doneEv);
+    for (let i = 1; i < n; i++) { sent[i] += sent[i - 1]; done[i] += done[i - 1]; }
+    const W = 640, H = 270, L = 44, R = 14, T = 14, B = 34, pw = W - L - R, ph = H - T - B;
+    const max = niceMax(Math.max(sent[n - 1], done[n - 1], 1));
+    const X = (i) => L + (n === 1 ? 0 : pw * i / (n - 1)), Y = (v) => T + ph - ph * v / max;
+    const svgEl = s_el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': 'Invites sent and interviews completed over time', class: 'ca-chart-svg' });
+    for (let k = 0; k <= 5; k++) {
+      const v = max * k / 5, y = Y(v);
+      svgEl.appendChild(s_el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: '#E4E6F2', 'stroke-width': 1 }));
+      const t = s_el('text', { x: L - 8, y: y + 4, 'text-anchor': 'end', class: 'ca-ax' }); t.textContent = String(Math.round(v)); svgEl.appendChild(t);
+    }
+    const labels = Math.min(7, n);
+    for (let k = 0; k < labels; k++) {
+      const i = labels === 1 ? 0 : Math.round((n - 1) * k / (labels - 1));
+      const d = new Date(startDay + i * step * DAY);
+      const t = s_el('text', { x: X(i), y: H - 10, 'text-anchor': k === 0 ? 'start' : k === labels - 1 ? 'end' : 'middle', class: 'ca-ax' });
+      t.textContent = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); svgEl.appendChild(t);
+    }
+    const line = (arr, color, op) => {
+      const pts = arr.map((v, i) => X(i) + ',' + Y(v)).join(' ');
+      svgEl.appendChild(s_el('polygon', { points: X(0) + ',' + Y(0) + ' ' + pts + ' ' + X(n - 1) + ',' + Y(0), fill: color, opacity: op * 0.25 }));
+      svgEl.appendChild(s_el('polyline', { points: pts, fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', opacity: op }));
+      if (n <= 32) arr.forEach((v, i) => svgEl.appendChild(s_el('circle', { cx: X(i), cy: Y(v), r: 3.2, fill: '#FFFFFF', stroke: color, 'stroke-width': 2, opacity: op })));
+    };
+    line(sent, 'var(--ca-primary)', 1); line(done, 'var(--ca-primary-2)', 0.65);
+    box.appendChild(svgEl);
+  }
+
+  function drawDonut(done) {
+    const box = $('anDonut'); box.replaceChildren();
+    const counts = { strong: 0, potential: 0, no: 0 };
+    done.forEach((r) => { const sc = scoreOf(r.s); if (sc != null) counts[outcomeOf(sc)]++; });
+    const total = counts.strong + counts.potential + counts.no;
+    if (!total) { box.appendChild(el('p', 'ca-empty', 'No completed interviews in this period.')); return; }
+    const R = 70, C = 2 * Math.PI * R, svgEl = s_el('svg', { viewBox: '0 0 200 200', class: 'ca-donut', role: 'img', 'aria-label': 'Candidate outcomes' });
+    const colors = { strong: 'var(--ca-primary)', potential: 'var(--ca-primary-2)', no: 'var(--ca-soft-2, #D9D2FF)' };
+    let off = 0;
+    ['strong', 'potential', 'no'].forEach(function (k) {
+      if (!counts[k]) return;
+      const len = C * counts[k] / total;
+      svgEl.appendChild(s_el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: colors[k], 'stroke-width': 28, 'stroke-dasharray': len + ' ' + (C - len), 'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)' }));
+      off += len;
+    });
+    const t1 = s_el('text', { x: 100, y: 104, 'text-anchor': 'middle', class: 'ca-donut-n' }); t1.textContent = String(total);
+    const t2 = s_el('text', { x: 100, y: 126, 'text-anchor': 'middle', class: 'ca-donut-l' }); t2.textContent = 'Completed';
+    svgEl.append(t1, t2);
+    const legend = el('ul', 'ca-donut-legend');
+    ['strong', 'potential', 'no'].forEach(function (k) {
+      const li = el('li'); const sw = el('i'); sw.style.background = colors[k];
+      li.append(sw, document.createTextNode(OUTCOME[k][0] + ' (' + Math.round(counts[k] / total * 100) + '%)')); legend.appendChild(li);
+    });
+    box.append(svgEl, legend);
+  }
+
+  function drawRoles(from, to) {
+    const box = $('anRoles'); box.replaceChildren();
+    const data = mine.map(function (a) {
+      const ss = (sessionsByCode[a.code] || []).filter((s) => s.complete && doneAt(s) >= from && doneAt(s) < to);
+      const sc = ss.map(scoreOf).filter((n) => n != null);
+      const inRange = (a.createdAt || 0) >= from && (a.createdAt || 0) < to;
+      return { a: a, invites: a.candidates.length, completed: ss.length, rate: a.candidates.length ? Math.min(100, Math.round(ss.length / a.candidates.length * 100)) : null, score: sc.length ? Math.round(avg(sc)) : null, show: inRange || ss.length > 0 };
+    }).filter((x) => x.show).sort((x, y) => y.completed - x.completed);
+    const head = el('div', 'ca-an-row is-head'); ['Interview', 'Invites', 'Completed', 'Completion Rate', 'Avg. Score'].forEach((t) => head.appendChild(el('span', null, t))); box.appendChild(head);
+    data.forEach(function (d) {
+      const row = el('div', 'ca-an-row');
+      const nm = el('span', 'ca-an-name'); const ic = el('i', 'ca-an-ic'); ic.appendChild(svg(['M3 8h18v12H3zM9 8V5h6v3M3 13h18'])); nm.append(ic, el('strong', null, d.a.title));
+      const rate = el('span'); rate.appendChild(el('b', 'ca-pillv ' + (d.rate == null ? '' : d.rate >= 75 ? 'is-good' : 'is-mid'), d.rate == null ? '—' : d.rate + '%'));
+      const sc = el('span'); sc.appendChild(el('b', 'ca-pillv is-score', d.score == null ? '—' : d.score + '%'));
+      row.append(nm, el('span', null, String(d.invites)), el('span', null, String(d.completed)), rate, sc);
+      box.appendChild(row);
+    });
+    if (!data.length) box.appendChild(el('p', 'ca-empty', 'No interviews in this period.'));
+  }
+
+  function drawTop(done) {
+    const box = $('anTop'); box.replaceChildren();
+    const list = done.map((r) => ({ r: r, sc: scoreOf(r.s) })).filter((x) => x.sc != null).sort((x, y) => y.sc - x.sc).slice(0, 5);
+    const head = el('div', 'ca-an-row is-head ca-an-top'); ['Candidate', 'Interview', 'Score', 'Status'].forEach((t) => head.appendChild(el('span', null, t))); box.appendChild(head);
+    list.forEach(function (x) {
+      const nm = nameOf(x.r), row = el('div', 'ca-an-row ca-an-top');
+      const who = el('span', 'ca-an-name'); const av = el('i', 'ca-av', initialsOf(nm, x.r.email)); av.style.background = avColor(x.r.email); who.append(av, el('strong', null, nm));
+      const sc = el('span'); sc.appendChild(el('b', 'ca-pillv is-good', x.sc + '%'));
+      const o = OUTCOME[outcomeOf(x.sc)], st = el('span'); st.appendChild(el('b', 'ca-pillv ' + o[1], o[0]));
+      row.append(who, el('span', null, x.r.a.role || x.r.a.title), sc, st);
+      box.appendChild(row);
+    });
+    if (!list.length) box.appendChild(el('p', 'ca-empty', 'No scored interviews in this period.'));
+  }
+
+  function renderAnalytics() {
+    if (!$('anRange')) return;
+    const days = parseInt($('anRange').value, 10) || 0;
+    const now = Date.now(), span = days * 86400000, from = days ? now - span : 0;
+    const cur = anStats(from, now + 1), prev = days ? anStats(now - 2 * span, now - span) : null;
+    anCards(cur, prev); drawChart(from, now); drawDonut(cur.done); drawRoles(from, now + 1); drawTop(cur.done);
+  }
+  $('anRange').addEventListener('change', renderAnalytics);
+  $('anAll').addEventListener('click', () => go('results'));
 
   /* ---------- team & access (a roster for now: invited teammates are recorded as Pending) ---------- */
   const ROLES = {

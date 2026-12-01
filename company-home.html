@@ -26,7 +26,7 @@
       <button type="button" class="ca-tab" data-nav="dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</button>
       <button type="button" class="ca-tab" data-nav="interviews"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Interviews</button>
       <button type="button" class="ca-tab" data-nav="participants"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c2 .6 3.3 2.4 3.6 5.2"/></svg>Participants</button>
-      <button type="button" class="ca-tab is-soon" disabled title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Analytics</button>
+      <button type="button" class="ca-tab" data-nav="analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Analytics</button>
       <button type="button" class="ca-tab" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </nav>
     <div class="ca-user hidden" id="caUser">
@@ -57,6 +57,7 @@
         <button type="button" class="ca-nav" data-nav="interviews"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5" transform="translate(0 -1.5)"/></svg>My Interviews</button>
         <button type="button" class="ca-nav" data-nav="participants"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c2 .6 3.3 2.4 3.6 5.2"/></svg>Participants</button>
         <button type="button" class="ca-nav" data-nav="results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Results &amp; Reviews</button>
+        <button type="button" class="ca-nav" data-nav="analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg>Analytics</button>
         <button type="button" class="ca-nav" data-nav="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Company Settings</button>
       </nav>
       <div class="ca-assistant">
@@ -67,6 +68,49 @@
     </aside>
 
     <main class="ca-main">
+      <!-- Analytics -->
+      <section id="cAnalyticsView" class="hidden">
+        <div class="ca-an-head">
+          <div class="ca-set-head">
+            <div class="ca-set-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></div>
+            <div><h1 class="ca-h1">Analytics</h1><p class="ca-sub">Track interview performance, candidate progress, and hiring insights.</p></div>
+          </div>
+          <label class="ca-range"><span class="sr-only">Time range</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+            <select id="anRange" aria-label="Time range">
+              <option value="7">Last 7 Days</option>
+              <option value="30" selected>Last 30 Days</option>
+              <option value="90">Last 90 Days</option>
+              <option value="0">All time</option>
+            </select>
+          </label>
+        </div>
+        <div class="ca-an-stats" id="anStats"></div>
+        <div class="ca-an-row1">
+          <section class="ca-card">
+            <div class="ca-an-ch"><h2 class="ca-h2">Interview Activity</h2>
+              <span class="ca-legend"><i style="background:var(--ca-primary)"></i>Invites Sent <i style="background:var(--ca-primary-2);opacity:.55"></i>Interviews Completed</span></div>
+            <div id="anChart" class="ca-chart"></div>
+          </section>
+          <section class="ca-card">
+            <h2 class="ca-h2">Candidate Outcomes</h2>
+            <div class="ca-donut-wrap" id="anDonut"></div>
+          </section>
+        </div>
+        <div class="ca-an-row2">
+          <section class="ca-card">
+            <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18"/></svg>Interview Performance by Role</h2>
+            <div class="ca-an-table" id="anRoles"></div>
+          </section>
+          <section class="ca-card">
+            <div class="ca-an-ch"><h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8M10 17h4"/></svg>Top Candidates</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="anAll">View All Results →</button></div>
+            <div class="ca-an-table" id="anTop"></div>
+          </section>
+        </div>
+        <p class="ca-an-note">Invites are counted when an interview is created. Completed interviews, scores and outcomes count the selected period. Strong Match is a score of 85% or more, Potential Match 70–84%, and Not a Match below 70%.</p>
+      </section>
+
       <!-- Company settings -->
       <section id="cSettingsView" class="hidden">
         <div class="ca-set-head">
