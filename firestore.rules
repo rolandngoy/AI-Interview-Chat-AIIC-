@@ -28,6 +28,12 @@ service cloud.firestore {
       allow create, update: if signedIn() && request.auth.uid == uid
         && request.auth.token.firebase.sign_in_provider != 'custom' && validCompany(request.resource.data);
     }
+    // The company's Pro plan (Stripe subscription status). Written only by the server's Stripe webhook,
+    // so a company can read its plan but can never make itself Pro.
+    match /billing/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+    }
+
     // Pre-assessment candidates sign in with a server-issued custom token (see api/src/candidate.js) that carries
     // the invited email and the one code they may use. Everyone else has a normal verified-provider email.
     function myEmail() { return ('candEmail' in request.auth.token ? request.auth.token.candEmail : request.auth.token.email).lower(); }

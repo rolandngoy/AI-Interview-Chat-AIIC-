@@ -282,7 +282,7 @@
                   <p class="ca-msg" id="bMsg" role="status"></p>
                 </section>
               </div>
-              <p class="ca-an-note">Paid plans are not open yet, so no one is charged. "Upgrade to Pro" saves your request and we will contact you when Pro opens. The plan limits above are shown for planning and are not enforced yet.</p>
+              <p class="ca-an-note" id="bNote">Payments are handled securely by Stripe. Your card details never touch AI Interview Chat. Cancel anytime from Manage subscription. The plan limits above are shown for planning and are not enforced yet.</p>
             </div>
 
             <div class="ca-bp-side">
@@ -294,14 +294,15 @@
               </section>
               <section class="ca-card">
                 <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Payment Method</h2>
-                <div class="ca-srow"><div><strong>No payment method added</strong><span>Add a card to upgrade to Pro.</span></div>
-                  <button type="button" class="btn btn-ghost btn-sm" disabled title="Card payments are not open yet">+ Add Payment Method</button></div>
+                <div class="ca-srow"><div><strong id="bPayTitle">No payment method added</strong><span id="bPaySub">You add a card when you upgrade to Pro.</span></div>
+                  <button type="button" class="btn btn-ghost btn-sm hidden" id="bPayBtn">Update card</button></div>
               </section>
               <section class="ca-card">
                 <div class="ca-bp-sh"><h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg>Billing History</h2></div>
                 <div class="ca-bill-table">
                   <div class="ca-bill-row is-head"><span>Date</span><span>Description</span><span>Amount</span><span>Status</span></div>
-                  <p class="ca-empty">No invoices yet. The Free plan does not generate any.</p>
+                  <p class="ca-empty" id="bHistEmpty">No invoices yet. The Free plan does not generate any.</p>
+                  <p class="ca-empty hidden" id="bHistPortal">Your invoices and receipts are in the billing portal. <button type="button" class="ca-link" id="bHistBtn">View invoices →</button></p>
                 </div>
               </section>
             </div>

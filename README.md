@@ -147,3 +147,37 @@ If the key is missing, the limit is reached, or the API is down, interviews carr
 **Grades and feedback:** when an interview ends, the browser sends the answers to `/api/feedback` a few at a time (the platform allows about 45 seconds per request) and then once for the overall summary. Each answer gets a grade from A (strong) to F (failing), feedback, one tip and an example of a stronger answer. Without the AI, the results page falls back to automatic scores. `interviewer` and `feedback` are separate Azure Functions in `api/src/functions/`.
 
 **Tests:** `cd api && npm install && npm test`.
+
+## Pro plan payments (Stripe)
+
+Companies upgrade to Pro ($20/month or $192/year) from **Company Settings → Billing & Plan**. Payment happens on Stripe's own checkout page, and companies cancel, switch plans, update cards and download invoices in Stripe's billing portal. Card details never touch this app.
+
+How it fits together:
+
+| Piece | What it does |
+|---|---|
+| `api/src/functions/billing.js` | `POST /api/billing-checkout`, `POST /api/billing-portal`, `POST /api/stripe-webhook` |
+| `api/src/billing.js` | The logic (tested in `api/test/billing.test.js`) |
+| Firestore `billing/{uid}` | The company's plan. **Only the webhook writes it**; companies can read theirs but never change it (see `firestore.rules`) |
+
+### Set up
+
+1. **Stripe → Product catalog:** the product *AI Interview Chat Pro (Companies)* has a monthly and a yearly price. Copy each price ID (`price_...`).
+2. **Stripe → Developers → Webhooks → Add endpoint:**
+   - URL: `https://<your-site>/api/stripe-webhook`
+   - Events: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - Copy the **signing secret** (`whsec_...`).
+3. **Stripe → Settings → Billing → Customer portal:** turn on canceling, switching between the monthly and yearly prices, and updating payment methods, then save.
+4. **Azure → your Static Web App → Settings → Environment variables:** add
+
+   | Name | Value |
+   |---|---|
+   | `STRIPE_SECRET_KEY` | `sk_test_...` (Developers → API keys) |
+   | `STRIPE_WEBHOOK_SECRET` | `whsec_...` from step 2 |
+   | `STRIPE_PRICE_MONTHLY` | the $20/month price ID |
+   | `STRIPE_PRICE_YEARLY` | the $192/year price ID |
+   | `SITE_URL` | optional, e.g. `https://aiinterviewchat.net` |
+
+5. **Firebase → Firestore → Rules:** paste the updated `firestore.rules` and publish.
+
+Test with card `4242 4242 4242 4242`, any future date and any CVC. To go live, turn off test mode in Stripe, finish **Verify your business**, recreate the product and webhook in live mode, and swap the four values for the live ones.

@@ -191,4 +191,31 @@ async function consumeUsage(uid, day, limit, bucket) {
 
 function client() { init(); return anthropic; }
 
-module.exports = { findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+// ---------- Pro plan billing (billing/{uid}; written only by the server, see billing.js) ----------
+async function getBilling(uid) {
+  initFirebase();
+  const snap = await db.collection('billing').doc(uid).get();
+  return snap.exists ? snap.data() : null;
+}
+
+// Saves the company's plan from a Stripe event. Stripe can deliver events out of order,
+// so an event older than the one already stored is ignored.
+async function saveBilling(uid, data) {
+  initFirebase();
+  const { FieldValue } = require('firebase-admin/firestore');
+  const ref = db.collection('billing').doc(uid);
+  return db.runTransaction(async (t) => {
+    const snap = await t.get(ref);
+    if (snap.exists && (snap.data().eventAt || 0) > (data.eventAt || 0)) return false;
+    t.set(ref, Object.assign({}, data, { updatedAt: FieldValue.serverTimestamp() }), { merge: true });
+    return true;
+  });
+}
+
+async function findUidByCustomer(customerId) {
+  initFirebase();
+  const snap = await db.collection('billing').where('customerId', '==', customerId).limit(1).get();
+  return snap.empty ? null : snap.docs[0].id;
+}
+
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

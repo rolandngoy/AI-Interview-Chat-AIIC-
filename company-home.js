@@ -1227,38 +1227,106 @@
   $('tDomOn').addEventListener('change', saveAccess);
   $('tDom').addEventListener('change', saveAccess);
 
-  /* ---------- billing & plan (no payments yet: every company is on the Free plan) ---------- */
+  /* ---------- billing & plan (Stripe) ----------
+     The plan lives at billing/{uid}. Only the server's Stripe webhook writes it; this page just reads it.
+     Upgrading opens Stripe's own payment page; "Manage subscription" opens Stripe's billing portal. */
   const FREE_INTERVIEWS = 10;
+  const PRO_STATUSES = ['active', 'trialing', 'past_due'];
   let bpAnnual = false;
+  let billing = null; // { plan, status, interval, currentPeriodEnd, cancelAtPeriodEnd, customerId } or null
+  const isPro = () => !!(billing && PRO_STATUSES.indexOf(billing.status) !== -1);
+  const fmtDay = (msv) => new Date(msv).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  async function loadBilling() {
+    if (!user) return billing;
+    try {
+      const snap = await firebase.firestore().collection('billing').doc(user.uid).get();
+      billing = snap.exists ? snap.data() : null;
+    } catch (e) { /* keep what we had */ }
+    return billing;
+  }
   function paintBilling() {
     $('bpMonthly').classList.toggle('is-on', !bpAnnual); $('bpAnnual').classList.toggle('is-on', bpAnnual);
     $('bpProPrice').textContent = bpAnnual ? '$16' : '$20';
     $('bpProAlt').innerHTML = bpAnnual ? 'billed <b>$192</b> /year (<b>save 20%</b> vs $20/month)' : 'or $192 /year ($16/month, <b>save 20%</b>)';
   }
   function fillBilling() {
-    const req = profile && profile.planRequest;
+    const pro = isPro();
     const nowD = new Date(), from = new Date(nowD.getFullYear(), nowD.getMonth(), 1).getTime(), reset = new Date(nowD.getFullYear(), nowD.getMonth() + 1, 1);
     let used = 0;
     mine.forEach((a) => (sessionsByCode[a.code] || []).forEach((s) => { if ((s.date || 0) >= from || doneAt(s) >= from) used++; }));
-    $('bUseText').textContent = used + ' of ' + FREE_INTERVIEWS + ' interviews';
-    $('bUseBar').style.width = Math.min(100, Math.round(used / FREE_INTERVIEWS * 100)) + '%';
-    $('bReset').textContent = 'Resets on ' + reset.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-    $('bUpgrade').disabled = !!req;
-    $('bUpgrade').textContent = req ? '✓ Upgrade requested' : '↑ Upgrade to Pro';
-    $('bMsg').className = 'ca-msg is-ok';
-    $('bMsg').textContent = req ? 'Thanks. We recorded your request (' + (req.billing === 'annual' ? 'annual' : 'monthly') + ') and will contact you when Pro opens.' : '';
+    const cap = pro ? 100 : FREE_INTERVIEWS;
+    $('bUseText').textContent = used + ' of ' + cap + ' interviews';
+    $('bUseBar').style.width = Math.min(100, Math.round(used / cap * 100)) + '%';
+    $('bReset').textContent = 'Resets on ' + fmtDay(reset.getTime());
+    $('bPlanBadge').textContent = pro ? 'Pro Plan' : 'Free Plan';
+    $('bpFreeBtn').textContent = pro ? 'Free' : '✓ Current Plan';
+    const up = $('bUpgrade');
+    up.disabled = false;
+    up.textContent = pro ? 'Manage subscription' : '↑ Upgrade to Pro';
+    const m = $('bMsg');
+    if (!m.dataset.keep) {
+      m.className = 'ca-msg is-ok';
+      if (pro) {
+        const every = billing.interval === 'annual' ? 'annual' : 'monthly';
+        const when = billing.currentPeriodEnd ? fmtDay(billing.currentPeriodEnd) : '';
+        m.textContent = '✓ You are on Pro (' + every + '). ' + (billing.status === 'past_due' ? 'Your last payment failed. Please update your card.'
+          : when ? (billing.cancelAtPeriodEnd ? 'It ends on ' + when + '.' : 'Renews on ' + when + '.') : '');
+        if (billing.status === 'past_due') m.className = 'ca-msg';
+      } else m.textContent = '';
+    }
+    const hasCustomer = !!(billing && billing.customerId);
+    $('bPayTitle').textContent = pro ? 'Card on file with Stripe' : 'No payment method added';
+    $('bPaySub').textContent = pro ? 'Update your card any time.' : 'You add a card when you upgrade to Pro.';
+    $('bPayBtn').classList.toggle('hidden', !hasCustomer);
+    $('bHistEmpty').classList.toggle('hidden', hasCustomer);
+    $('bHistPortal').classList.toggle('hidden', !hasCustomer);
     paintBilling();
   }
+  // Calls one of the billing API functions and sends the browser to the Stripe page it returns.
+  async function goStripe(path, payload, btn) {
+    const m = $('bMsg');
+    m.className = 'ca-msg'; m.textContent = ''; delete m.dataset.keep;
+    if (!window.AIIC_AUTH || !AIIC_AUTH.auth || !AIIC_AUTH.auth.currentUser) { m.textContent = 'Please log in again.'; return; }
+    const label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Opening Stripe…';
+    try {
+      const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+      const res = await fetch('/api/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify(payload || {}) });
+      const out = await res.json().catch(() => ({}));
+      if (res.ok && out.url) { window.location.href = out.url; return; }
+      if (res.status === 409) { await loadBilling(); fillBilling(); m.className = 'ca-msg is-ok'; m.textContent = 'You are already on Pro.'; return; }
+      m.textContent = res.status === 503 ? 'Payments are not set up yet. Please try again later.'
+        : res.status === 404 ? 'No subscription found for this account yet.'
+        : 'Could not open Stripe right now (' + res.status + '). Please try again.';
+    } catch (e) { m.textContent = 'Could not reach the server. Check your connection.'; }
+    btn.disabled = false; btn.textContent = label;
+  }
+  const openPortal = (btn) => goStripe('billing-portal', null, btn);
   $('bpMonthly').addEventListener('click', () => { bpAnnual = false; paintBilling(); });
   $('bpAnnual').addEventListener('click', () => { bpAnnual = true; paintBilling(); });
   $('bUsageLink').addEventListener('click', () => go('analytics'));
-  $('bUpgrade').addEventListener('click', async function () {
-    this.disabled = true;
-    profile = Object.assign({}, profile, { planRequest: { plan: 'pro', billing: bpAnnual ? 'annual' : 'monthly', at: Date.now() } });
-    if (!profile.name) profile.name = companyName() || (user && user.name) || 'Company';
-    await persist(profile);
-    fillBilling();
+  $('bUpgrade').addEventListener('click', function () {
+    if (isPro()) openPortal(this);
+    else goStripe('billing-checkout', { interval: bpAnnual ? 'annual' : 'monthly' }, this);
   });
+  $('bPayBtn').addEventListener('click', function () { openPortal(this); });
+  $('bHistBtn').addEventListener('click', function () { openPortal(this); });
+  // Back from Stripe: ?billing=success | cancel | portal. The webhook may take a few seconds to update the plan.
+  async function billingReturn() {
+    const q = new URLSearchParams(window.location.search).get('billing');
+    if (!q) { loadBilling(); return; }
+    history.replaceState(null, '', window.location.pathname);
+    go('settings'); setStab('billing');
+    const m = $('bMsg');
+    await loadBilling();
+    if (q === 'cancel') { m.className = 'ca-msg'; m.dataset.keep = '1'; m.textContent = 'Checkout canceled. You were not charged.'; fillBilling(); return; }
+    if (q !== 'success') { fillBilling(); return; }
+    m.className = 'ca-msg is-ok'; m.dataset.keep = '1'; m.textContent = 'Payment received. Activating Pro…';
+    for (let i = 0; i < 10 && !isPro(); i++) { await new Promise((r) => setTimeout(r, 2000)); await loadBilling(); }
+    delete m.dataset.keep;
+    if (isPro()) { fillBilling(); m.textContent = '🎉 Welcome to Pro! ' + m.textContent.replace('✓ ', ''); }
+    else { fillBilling(); m.className = 'ca-msg is-ok'; m.textContent = 'Payment received. Pro will appear here in a minute. Refresh the page if it does not.'; }
+  }
 
   /* ---------- integrations ---------- */
   const ATS_LIST = [['Workday', '#F5821F', 'W'], ['Greenhouse', '#24A47F', 'g'], ['Indeed', '#2164F3', 'i'], ['Glassdoor', '#0CAA41', 'G'], ['LinkedIn', '#0A66C2', 'in']];
@@ -1435,5 +1503,6 @@
     if (profile && profile.name && !profile.logo && !profile.logoTried) autoLogo(profile.name);
     applyColor();
     loadList('cDashView');
+    billingReturn();
   });
 })();

@@ -5,11 +5,12 @@
   "description": "AI interviewer API for AI Interview Chat (Azure Static Web Apps managed functions)",
   "main": "src/functions/*.js",
   "scripts": {
-    "test": "node test/lib.test.js && node test/feedback.test.js && node test/admin.test.js && node test/candidate.test.js && node test/logo.test.js && node test/notify.test.js && node test/calendar.test.js"
+    "test": "node test/lib.test.js && node test/feedback.test.js && node test/admin.test.js && node test/candidate.test.js && node test/logo.test.js && node test/notify.test.js && node test/calendar.test.js && node test/billing.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
     "@azure/functions": "^4.17.1",
-    "firebase-admin": "^13.10.0"
+    "firebase-admin": "^13.10.0",
+    "stripe": "^18.5.0"
   }
 }
