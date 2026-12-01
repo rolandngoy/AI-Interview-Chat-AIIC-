@@ -857,19 +857,20 @@
     setStab('profile');
   }
   const SOON = {
-    team: ['Team & Access', 'Invite teammates, set their roles and control who can see results. This is coming soon.'],
-    billing: ['Billing & Plan', 'Plans, invoices and payment details will live here. This is coming soon.']
+    team: ['Team & Access', 'Invite teammates, set their roles and control who can see results. This is coming soon.']
   };
   function setStab(which) {
     document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
     const soon = SOON[which];
-    const integ = which === 'integrations';
-    $('sGrid').classList.toggle('hidden', !!soon || integ);
+    const integ = which === 'integrations', bill = which === 'billing';
+    $('sGrid').classList.toggle('hidden', !!soon || integ || bill);
     $('sIntegrations').classList.toggle('hidden', !integ);
+    $('sBilling').classList.toggle('hidden', !bill);
     $('sSoon').classList.toggle('hidden', !soon);
-    $('sSave').classList.toggle('hidden', !!soon || integ);
-    $('sMsg').classList.toggle('hidden', !!soon || integ);
+    $('sSave').classList.toggle('hidden', !!soon || integ || bill);
+    $('sMsg').classList.toggle('hidden', !!soon || integ || bill);
     if (integ) fillIntegrations();
+    if (bill) fillBilling();
     if (soon) { $('sSoonTitle').textContent = soon[0]; $('sSoonText').textContent = soon[1]; }
     else if (which === 'interview') $('sInterviewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -959,6 +960,31 @@
   });
   $('sLogout').addEventListener('click', () => { AIIC_AUTH.signOut().then(() => { window.location.href = '/company'; }); });
 
+
+
+  /* ---------- billing & plan (no payments yet: every company is on the Free plan) ---------- */
+  function fillBilling() {
+    const req = profile && profile.planRequest;
+    const people = mine.reduce((n, a) => n + a.candidates.length, 0);
+    let done = 0;
+    mine.forEach((a) => (sessionsByCode[a.code] || []).forEach((s) => { if (s.complete) done++; }));
+    const rows = [['Interviews created', mine.length], ['Participants invited', people], ['Interviews completed', done]];
+    const box = $('bUsage'); box.replaceChildren();
+    rows.forEach(function (r) {
+      const d = el('div', 'ca-usage-i'); d.append(el('strong', null, String(r[1])), el('span', null, r[0])); box.appendChild(d);
+    });
+    $('bUpgrade').disabled = !!req;
+    $('bUpgrade').textContent = req ? 'Upgrade requested' : 'Request upgrade to Pro';
+    $('bMsg').className = 'ca-msg is-ok';
+    $('bMsg').textContent = req ? 'Thanks. We recorded your request and will contact you when Pro opens.' : '';
+  }
+  $('bUpgrade').addEventListener('click', async function () {
+    this.disabled = true;
+    profile = Object.assign({}, profile, { planRequest: { plan: 'pro', at: Date.now() } });
+    if (!profile.name) profile.name = companyName() || (user && user.name) || 'Company';
+    await persist(profile);
+    fillBilling();
+  });
 
   /* ---------- integrations ---------- */
   const ATS_LIST = [['Workday', '#F5821F', 'W'], ['Greenhouse', '#24A47F', 'g'], ['Indeed', '#2164F3', 'i'], ['Glassdoor', '#0CAA41', 'G'], ['LinkedIn', '#0A66C2', 'in']];

@@ -210,6 +210,68 @@
           </div>
         </section>
 
+        <section id="sBilling" class="hidden">
+          <div class="ca-bill-grid">
+            <div class="ca-bill-main">
+              <section class="ca-card ca-plan">
+                <div class="ca-plan-top">
+                  <div>
+                    <span class="ca-pill is-on" id="bPlanPill">Active</span>
+                    <h2 class="ca-plan-name" id="bPlanName">Free plan</h2>
+                    <p class="ca-sub" id="bPlanSub">Everything you need to run pre-assessments. No payment needed.</p>
+                  </div>
+                  <div class="ca-plan-price"><strong>$0</strong><span>per month</span></div>
+                </div>
+                <ul class="ca-plan-list">
+                  <li>Unlimited interviews and a personal code for every participant</li>
+                  <li>Up to 300 participants and 50 questions per interview</li>
+                  <li>AI scoring, feedback and summaries for every candidate</li>
+                  <li>Create questions with AI (up to 30 at a time)</li>
+                  <li>Slack and webhook notifications</li>
+                </ul>
+                <div class="ca-int-btns">
+                  <button type="button" class="btn btn-teal btn-md" id="bUpgrade">Request upgrade to Pro</button>
+                </div>
+                <p class="ca-msg" id="bMsg" role="status"></p>
+              </section>
+
+              <section class="ca-card">
+                <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Usage</h2>
+                <p class="ca-sub">What your company has used so far.</p>
+                <div class="ca-usage" id="bUsage"></div>
+              </section>
+
+              <section class="ca-card">
+                <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Payment method</h2>
+                <div class="ca-srow"><div><strong>No payment method on file</strong><span>The Free plan does not need one. You will be able to add a card here when paid plans open.</span></div>
+                  <button type="button" class="btn btn-ghost btn-sm" disabled>Add card</button></div>
+              </section>
+
+              <section class="ca-card">
+                <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg>Billing history</h2>
+                <div class="ca-bill-table">
+                  <div class="ca-bill-row is-head"><span>Date</span><span>Description</span><span>Amount</span><span>Status</span></div>
+                  <p class="ca-empty">No invoices yet. Your Free plan does not generate any.</p>
+                </div>
+              </section>
+            </div>
+
+            <aside class="ca-card ca-compare">
+              <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Compare plans</h2>
+              <div class="ca-cmp is-current"><div class="ca-cmp-h"><strong>Free</strong><span class="ca-pill is-on">Your plan</span></div>
+                <p>$0 · everything in the list on the left.</p></div>
+              <div class="ca-cmp"><div class="ca-cmp-h"><strong>Pro</strong><span class="ca-pill is-soon">Planned</span></div>
+                <ul>
+                  <li>Team accounts and roles</li>
+                  <li>Analytics across interviews</li>
+                  <li>Calendar and ATS connections</li>
+                  <li>Priority support</li>
+                </ul>
+                <p class="ca-cmp-note">Pricing is not set yet. Request an upgrade and we will contact you when Pro opens.</p></div>
+            </aside>
+          </div>
+        </section>
+
         <section id="sSoon" class="ca-card ca-soon hidden">
           <h2 class="ca-h2" id="sSoonTitle">Coming soon</h2>
           <p class="ca-sub" id="sSoonText"></p>

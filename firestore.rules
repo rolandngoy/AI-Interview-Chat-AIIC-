@@ -9,7 +9,7 @@ service cloud.firestore {
     // The company's name and logo. Only its owner reads or writes it; candidates never can.
     match /companies/{uid} {
       function validCompany(d) {
-        return d.keys().hasOnly(['name', 'logo', 'logoTried', 'logoSource', 'createdAt', 'description', 'website', 'industry', 'color', 'settings', 'integrations'])
+        return d.keys().hasOnly(['name', 'logo', 'logoTried', 'logoSource', 'createdAt', 'description', 'website', 'industry', 'color', 'settings', 'integrations', 'planRequest'])
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && (!('logoTried' in d) || d.logoTried is bool)
           && (!('logoSource' in d) || (d.logoSource is string && d.logoSource.size() <= 12))
@@ -18,6 +18,7 @@ service cloud.firestore {
           && (!('industry' in d) || (d.industry is string && d.industry.size() <= 40))
           && (!('color' in d) || (d.color is string && d.color.size() <= 7))
           && (!('settings' in d) || d.settings is map)
+          && (!('planRequest' in d) || d.planRequest is map)
           && (!('integrations' in d) || (d.integrations is map && d.integrations.size() <= 6))
           && (!('logo' in d) || (d.logo is string && d.logo.size() <= 80000));
       }
