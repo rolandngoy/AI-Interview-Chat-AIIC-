@@ -978,6 +978,11 @@
     $('iHookUrl').value = cfg.webhookUrl || ''; $('iSlackUrl').value = cfg.slackWebhook || '';
     $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
   }
+  function setBody(id, open) {
+    $(id).classList.toggle('hidden', !open);
+    const b = document.querySelector('[data-toggle="' + id + '"]'); if (b) b.setAttribute('aria-expanded', open);
+  }
+  const openBody = (id) => setBody(id, true);
   function fillIntegrations() {
     const box = $('iAtsChips');
     if (!box.children.length) {
@@ -985,12 +990,20 @@
         const b = el('button', 'ca-chip'); b.type = 'button'; b.dataset.ats = a[0];
         const badge = el('b', null, a[2]); badge.style.background = a[1];
         b.append(badge, document.createTextNode(a[0] === 'Other' ? 'More' : a[0]));
-        b.addEventListener('click', function () { saveIntegrations({ ats: intOf().ats === a[0] ? '' : a[0] }); paintIntegrations(); });
+        b.addEventListener('click', function () {
+          const picking = intOf().ats !== a[0];
+          saveIntegrations({ ats: picking ? a[0] : '' }); paintIntegrations();
+          if (picking) {   // open the setup so it is clear what to do next
+            openBody('iAtsBody');
+            iSay('iHookMsg', (a[0] === 'Other' ? 'Your ATS' : a[0]) + ' selected. Paste its incoming webhook address below, then click Connect.', true);
+            $('iHookUrl').focus();
+          } else iSay('iHookMsg', '', true);
+        });
         box.appendChild(b);
       });
       document.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', function () {
-        const body = $(b.dataset.toggle), open = body.classList.contains('hidden');
-        body.classList.toggle('hidden', !open); b.setAttribute('aria-expanded', open);
+        const body = $(b.dataset.toggle);
+        setBody(b.dataset.toggle, body.classList.contains('hidden'));
       }));
     }
     paintIntegrations();
