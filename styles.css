@@ -1215,3 +1215,11 @@ textarea.ca-input { resize: vertical; min-height: 84px; }
 .ca-bp-reset { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; color: var(--ca-muted); font-size: 14px; flex-wrap: wrap; }
 @media (max-width: 1100px) { .ca-bp-grid { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .ca-bp-plans { grid-template-columns: 1fr; } }
+.ca-atsmore { margin-top: 14px; padding: 16px; border: 1px solid var(--ca-line); border-radius: 16px; background: var(--ca-soft); }
+.ca-atsmore-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.ca-atsmore-top strong { font: 600 15px var(--sans); color: var(--ca-ink); }
+.ca-atsmore-top .ca-input { max-width: 240px; min-height: 42px; }
+.ca-atsmore .ca-chips { margin-top: 12px; max-height: 260px; overflow-y: auto; }
+.ca-atsmore .ca-chip { min-height: 44px; padding: 0 14px; }
+.ca-atsmore-own { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.ca-atsmore-own .ca-input { flex: 1; min-width: 180px; min-height: 42px; }

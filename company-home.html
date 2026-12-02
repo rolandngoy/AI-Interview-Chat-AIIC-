@@ -191,6 +191,12 @@
                   <button type="button" class="ca-chev" data-toggle="iAtsBody" aria-expanded="false" aria-label="Show ATS settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
                 </div>
                 <div class="ca-chips" id="iAtsChips"></div>
+                <div class="ca-atsmore hidden" id="iAtsMore">
+                  <div class="ca-atsmore-top"><strong>More job sites and hiring tools</strong><input id="iAtsFind" class="ca-input" type="search" placeholder="Search…" aria-label="Search job sites and hiring tools" autocomplete="off"></div>
+                  <div class="ca-chips" id="iAtsMoreList"></div>
+                  <p class="ca-sub ca-atsmore-none hidden" id="iAtsNone">No match. Type its name below and use it.</p>
+                  <div class="ca-atsmore-own"><input id="iAtsOwn" class="ca-input" maxlength="30" placeholder="Not listed? Type its name" aria-label="Name of another job site or hiring tool" autocomplete="off"><button type="button" class="btn btn-teal btn-sm" id="iAtsOwnUse">Use this</button></div>
+                </div>
                 <div class="ca-int-body hidden" id="iAtsBody">
                   <p class="ca-sub">Results are sent to a webhook address as soon as a candidate finishes. Direct logins to each ATS are coming; today, point this at your ATS's incoming webhook, or use Zapier or Make to pass the results into it.</p>
                   <label class="ca-field"><span>Webhook URL</span><input id="iHookUrl" class="ca-input" maxlength="500" inputmode="url" autocomplete="off" placeholder="https://hooks.zapier.com/hooks/catch/…"></label>

@@ -1348,6 +1348,8 @@
 
   /* ---------- integrations ---------- */
   const ATS_LIST = [['Workday', '#F5821F', 'W'], ['Greenhouse', '#24A47F', 'g'], ['Indeed', '#2164F3', 'i'], ['Glassdoor', '#0CAA41', 'G'], ['LinkedIn', '#0A66C2', 'in']];
+  // The "More" list: other job sites and hiring tools (picking one labels the results sent to the webhook).
+  const MORE_ATS = [['ZipRecruiter', '#2B6B3F'], ['Monster', '#6E46AE'], ['CareerBuilder', '#1F5AA6'], ['Handshake', '#E8501B'], ['Dice', '#E4002B'], ['SimplyHired', '#1D6FE0'], ['Wellfound', '#222222'], ['Google Jobs', '#4285F4'], ['Lever', '#4C4C4C'], ['BambooHR', '#73C41D'], ['Workable', '#1D77C8'], ['SmartRecruiters', '#00A5D9'], ['iCIMS', '#2F6FB4'], ['Jobvite', '#00AEEF'], ['Taleo', '#C74634'], ['SuccessFactors', '#0A6ED1'], ['JazzHR', '#EF6A32'], ['Recruitee', '#2FB79B'], ['Breezy HR', '#00B38C'], ['Ashby', '#5B3FD3'], ['Teamtailor', '#E05E8E'], ['Zoho Recruit', '#D9302A'], ['Bullhorn', '#F58220'], ['ADP', '#D0271D'], ['UKG', '#00A9CE'], ['Paycor', '#0C7BDC'], ['Rippling', '#F2B01E'], ['Oracle Recruiting', '#C74634']];
   const intOf = () => (profile && profile.integrations) || {};
   function saveIntegrations(patch) {
     const next = Object.assign({}, intOf(), patch);
@@ -1363,7 +1365,10 @@
     on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook); if ($('iCalPill')) on('iCalPill', !!cfg.calendarToken);
     $('iHookOff').classList.toggle('hidden', !cfg.webhookUrl); $('iSlackOff').classList.toggle('hidden', !cfg.slackWebhook);
     $('iHookUrl').value = cfg.webhookUrl || ''; $('iSlackUrl').value = cfg.slackWebhook || '';
-    $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
+    $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.more ? (!!cfg.ats && !ATS_LIST.some((x) => x[0] === cfg.ats)) : c.dataset.ats === cfg.ats));
+    $('iAtsMoreList').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
+    const moreChip = $('iAtsChips').querySelector('[data-more]');
+    if (moreChip) moreChip.lastChild.textContent = cfg.ats && !ATS_LIST.some((x) => x[0] === cfg.ats) ? cfg.ats : 'More';
     if ($('iCalChips')) $('iCalChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', !!cfg.calendarToken && c.dataset.cal === cfg.calendar));
     paintCalendar();
   }
@@ -1430,20 +1435,45 @@
     fillCalChips();
     const box = $('iAtsChips');
     if (!box.children.length) {
-      ATS_LIST.concat([['Other', '#667085', '+']]).forEach(function (a) {
+      const pickAts = function (name) {
+        const picking = intOf().ats !== name;
+        saveIntegrations({ ats: picking ? name : '' }); paintIntegrations();
+        if (picking) {   // open the setup so it is clear what to do next
+          openBody('iAtsBody');
+          iSay('iHookMsg', name + ' selected. Paste its incoming webhook address below, then click Connect.', true);
+          $('iHookUrl').focus();
+        } else iSay('iHookMsg', '', true);
+      };
+      ATS_LIST.concat([['More', '#667085', '+']]).forEach(function (a) {
         const b = el('button', 'ca-chip'); b.type = 'button'; b.dataset.ats = a[0];
         const badge = el('b', null, a[2]); badge.style.background = a[1];
-        b.append(badge, document.createTextNode(a[0] === 'Other' ? 'More' : a[0]));
-        b.addEventListener('click', function () {
-          const picking = intOf().ats !== a[0];
-          saveIntegrations({ ats: picking ? a[0] : '' }); paintIntegrations();
-          if (picking) {   // open the setup so it is clear what to do next
-            openBody('iAtsBody');
-            iSay('iHookMsg', (a[0] === 'Other' ? 'Your ATS' : a[0]) + ' selected. Paste its incoming webhook address below, then click Connect.', true);
-            $('iHookUrl').focus();
-          } else iSay('iHookMsg', '', true);
-        });
+        b.append(badge, document.createTextNode(a[0]));
+        if (a[0] === 'More') {
+          b.dataset.ats = ''; b.dataset.more = '1'; b.setAttribute('aria-expanded', 'false');
+          b.addEventListener('click', function () {
+            const open = $('iAtsMore').classList.contains('hidden');
+            $('iAtsMore').classList.toggle('hidden', !open); b.setAttribute('aria-expanded', open);
+            if (open) $('iAtsFind').focus();
+          });
+        } else b.addEventListener('click', () => pickAts(a[0]));
         box.appendChild(b);
+      });
+      MORE_ATS.forEach(function (a) {
+        const b = el('button', 'ca-chip'); b.type = 'button'; b.dataset.ats = a[0];
+        const badge = el('b', null, a[0].trim()[0].toUpperCase()); badge.style.background = a[1];
+        b.append(badge, document.createTextNode(a[0]));
+        b.addEventListener('click', () => pickAts(a[0]));
+        $('iAtsMoreList').appendChild(b);
+      });
+      $('iAtsFind').addEventListener('input', function () {
+        const q = this.value.trim().toLowerCase(); let n = 0;
+        $('iAtsMoreList').querySelectorAll('.ca-chip').forEach((c) => { const hit = !q || c.dataset.ats.toLowerCase().indexOf(q) !== -1; c.classList.toggle('hidden', !hit); if (hit) n++; });
+        $('iAtsNone').classList.toggle('hidden', n > 0);
+      });
+      $('iAtsOwnUse').addEventListener('click', function () {
+        const name = $('iAtsOwn').value.trim().replace(/\s+/g, ' ').slice(0, 30);
+        if (!name) { $('iAtsOwn').focus(); return; }
+        if (intOf().ats !== name) pickAts(name);
       });
       document.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', function () {
         const body = $(b.dataset.toggle);
