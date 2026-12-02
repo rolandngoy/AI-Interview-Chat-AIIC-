@@ -104,6 +104,7 @@
   const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
   /* ---------- data: people, per interview ---------- */
+  let decisionsErr = '';     // why saved decisions could not be loaded, if they could not
   let decisions = {};        // '<interview code>__<candidate uid>' -> the company's pass/fail decision
   let sessionsByCode = {};   // assessment id -> that interview's candidate sessions
   async function loadSessions() {
@@ -112,7 +113,7 @@
       try { out[a.code] = await A.sessionsFor(a.code); } catch (e) { out[a.code] = []; }
     }));
     sessionsByCode = out;
-    try { decisions = await A.listDecisions(user.uid); } catch (e) { decisions = {}; }
+    try { decisions = await A.listDecisions(user.uid); decisionsErr = ''; } catch (e) { decisions = {}; decisionsErr = e && e.code === 'permission-denied' ? 'rules' : 'load'; }
   }
 
   const codeFor = (a, email) => (codes[a.code] || {})[email] || '';
@@ -348,6 +349,8 @@
     const onlyResults = partMode === 'results';
     $('pTitle').textContent = onlyResults ? 'Results & Reviews' : 'Participants';
     $('pSub').textContent = onlyResults ? 'Everyone who has started an interview, best scores first.' : 'Everyone you have invited, across all of your interviews.';
+    const n = $('pDecNote'); n.className = 'ca-msg';
+    n.textContent = decisionsErr === 'rules' ? 'Saved Pass/Fail decisions cannot be shown yet: the database rules do not allow it. (Site owner: publish the latest firestore.rules in the Firebase console.)' : decisionsErr ? 'Saved Pass/Fail decisions could not be loaded. Refresh the page to try again.' : '';
     const list = filteredRows($('pSearch').value, $('pFilter').value, onlyResults);
     buildTable($('pTable'), list, onlyResults ? 'No results yet. They appear here as participants start their interviews.' : 'No participants yet.', true);
   }
@@ -780,7 +783,7 @@
       const d = decisionFor(a.code, s);
       pass.classList.toggle('is-on', !!d && d.decision === 'pass'); fail.classList.toggle('is-on', !!d && d.decision === 'fail');
       pass.textContent = (d && d.decision === 'pass' ? '✓ ' : '') + 'Pass'; fail.textContent = (d && d.decision === 'fail' ? '✓ ' : '') + 'Fail';
-      note.textContent = msg || (!d ? 'Pass or fail this candidate. Failing sends them a kind email that you will not be moving forward.'
+      note.textContent = msg || (!d ? (decisionsErr === 'rules' ? 'Earlier decisions cannot be shown: publish the latest firestore.rules in the Firebase console. ' : '') + 'Pass or fail this candidate. Failing sends them a kind email that you will not be moving forward.'
         : d.decision === 'pass' ? 'Marked as passed. Nothing was sent, so you can email them the next step yourself.'
         : 'Marked as failed' + (d.emailedAt ? '. An email was sent to ' + email + '.' : '. The email has not been sent yet. Click Fail to try again.'));
     }
