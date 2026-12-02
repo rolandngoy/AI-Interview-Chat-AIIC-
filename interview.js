@@ -821,16 +821,30 @@
   }
 
   // Asks the AI to grade the answers (a few per request, in parallel), then to write the closing summary.
+  // What a company candidate sees after the interview: a wait screen while the AI grades, then a short message. Never the results.
+  function setWait(state) {
+    if (!assessment) return;
+    const co = assessment.company || 'the company';
+    const T = {
+      wait: ['Please wait while our AI grades your interview', 'This can take a minute or so. Please keep this page open until it is finished.'],
+      done: ['Your interview has been graded', 'Thank you for completing your interview with ' + co + '. Your results have been sent to them, and they will contact you about the next steps. You can close this page now.'],
+      later: ['Your interview has been submitted', 'Thank you for completing your interview with ' + co + '. They will review your answers and contact you about the next steps. You can close this page now.']
+    }[state];
+    $('ivWait').dataset.state = state;
+    $('ivWaitTitle').textContent = T[0]; $('ivWaitText').textContent = T[1];
+  }
   async function loadAiFeedback() {
     const my = ++feedbackToken;
+    if (assessment) setWait('wait');
     $('ivRetryFeedback').classList.add('hidden');
-    if (assessment && assessment.aiScoring === false) { $('ivFeedbackStatus').textContent = 'These are automatic scores.'; return; }
+    if (assessment && assessment.aiScoring === false) { $('ivFeedbackStatus').textContent = 'These are automatic scores.'; setWait('later'); return; }
     if (feedbackOff || !window.AIIC_AUTH || !AIIC_AUTH.configured || !AIIC_AUTH.auth || !AIIC_AUTH.auth.currentUser) {
       $('ivFeedbackStatus').textContent = 'These are automatic scores. Detailed AI feedback is not available right now.';
+      setWait('later');
       return;
     }
     const todo = results.map((r, i) => ({ r: r, i: i })).filter((x) => !x.r.feedback);
-    if (!todo.length && overallInfo) { $('ivFeedbackStatus').textContent = ''; return; }
+    if (!todo.length && overallInfo) { $('ivFeedbackStatus').textContent = ''; setWait('done'); return; }
     $('ivFeedbackStatus').textContent = 'Roland and Makenzie are reviewing your answers…';
 
     const chunks = [];
@@ -872,6 +886,7 @@
     persist(true);
     if (limitHit) feedbackOff = true;
     const missing = results.some((r) => !r.feedback);
+    setWait(missing ? 'later' : 'done');
     $('ivFeedbackStatus').textContent = !missing ? '' : (limitHit
       ? 'You have reached today\'s limit for AI feedback, so some answers show automatic scores. It resets tomorrow.'
       : 'Some answers could not be reviewed by the AI right now, so they show automatic scores.');
@@ -1325,7 +1340,7 @@
   if (assessment) {
     $('ivReturn').textContent = '← Leave pre-assessment';
     $('ivSummaryTitle').textContent = 'Interview submitted';
-    $('ivSubmitted').textContent = 'Thank you. Your answers have been sent to ' + (assessment.company || 'the company') + '. Please keep this page open until the review below finishes.';
+    $('ivSubmitted').textContent = 'Thank you. Your answers have been sent to ' + (assessment.company || 'the company') + '.';
   }
 
   start();

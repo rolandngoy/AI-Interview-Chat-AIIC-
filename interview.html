@@ -124,6 +124,16 @@
     <section id="ivSummaryView" class="hidden">
       <h1 class="login-title" id="ivSummaryTitle">Your interview results</h1>
       <p class="body-lg center assess-only" id="ivSubmitted"></p>
+      <div class="iv-wait assess-only" id="ivWait" data-state="wait" role="status" aria-live="polite">
+        <div class="iv-wait-icon" aria-hidden="true">
+          <span class="iv-wait-ring"></span>
+          <svg class="iv-wait-ai" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4.5M10 3.5h4"/><circle cx="9" cy="13.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="15" cy="13.5" r="1.3" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5M2 13v2M22 13v2"/></svg>
+          <svg class="iv-wait-check" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </div>
+        <h2 class="iv-wait-title" id="ivWaitTitle">Please wait while our AI grades your interview</h2>
+        <p class="iv-wait-text" id="ivWaitText"></p>
+        <div class="iv-wait-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
       <div class="iv-overall">
         <div class="iv-grade" id="ivOverallGrade" aria-label="Overall grade">–</div>
         <div class="iv-overall-text">
