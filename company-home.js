@@ -284,12 +284,12 @@
     return list;
   }
 
-  function buildTable(host, list, empty) {
+  function buildTable(host, list, empty, withDecision) {
     host.replaceChildren();
     if (!list.length) { host.appendChild(el('p', 'ca-empty', empty)); return; }
     const table = el('table', 'ca-table');
     const hr = el('tr');
-    ['Participant', 'Interview', 'Code', 'Status', 'Score', 'Completed', 'Actions'].forEach((h) => hr.appendChild(el('th', null, h)));
+    ['Participant', 'Interview', 'Code', 'Status', 'Score', 'Completed', 'Actions'].concat(withDecision ? ['Decision'] : []).forEach((h) => hr.appendChild(el('th', null, h)));
     const thead = el('thead'); thead.appendChild(hr); table.appendChild(thead);
     const tb = el('tbody');
     list.forEach(function (r) {
@@ -303,8 +303,6 @@
       const c2 = el('td', null, r.a.title);
       const c3 = el('td'); c3.appendChild(r.code ? el('span', 'ca-code', r.code) : el('span', 'ca-date', '—'));
       const c4 = el('td'); c4.appendChild(el('span', 'ca-status is-' + st, STATE_LABEL[st]));
-      const dec = st === 'done' ? decisionFor(r.a.code, r.s) : null;
-      if (dec) c4.appendChild(el('span', 'ca-decided is-' + dec.decision, dec.decision === 'pass' ? 'Passed' : 'Failed'));
       const sc = r.s ? scoreOf(r.s) : null;
       const c5 = el('td'); c5.appendChild(el('span', 'ca-score', st === 'done' && sc != null ? sc + '%' : '—'));
       const c6 = el('td'); const when = st === 'done' ? fmtDateTime(doneAt(r.s)).split('\n') : null;
@@ -327,6 +325,13 @@
       act.append(rv, more);
       const c7 = el('td'); c7.appendChild(act);
       tr.append(c1, c2, c3, c4, c5, c6, c7);
+      if (withDecision) {   // the company's decision: Passed, Failed, or Pending until they decide
+        const c8 = el('td');
+        const dec = st === 'done' ? decisionFor(r.a.code, r.s) : null;
+        if (st !== 'done') c8.appendChild(el('span', 'ca-date', '—'));
+        else c8.appendChild(el('span', 'ca-decided is-' + (dec ? dec.decision : 'pending'), dec ? (dec.decision === 'pass' ? 'Passed' : 'Failed') : 'Pending'));
+        tr.appendChild(c8);
+      }
       tb.appendChild(tr);
     });
     table.appendChild(tb);
@@ -344,7 +349,7 @@
     $('pTitle').textContent = onlyResults ? 'Results & Reviews' : 'Participants';
     $('pSub').textContent = onlyResults ? 'Everyone who has started an interview, best scores first.' : 'Everyone you have invited, across all of your interviews.';
     const list = filteredRows($('pSearch').value, $('pFilter').value, onlyResults);
-    buildTable($('pTable'), list, onlyResults ? 'No results yet. They appear here as participants start their interviews.' : 'No participants yet.');
+    buildTable($('pTable'), list, onlyResults ? 'No results yet. They appear here as participants start their interviews.' : 'No participants yet.', true);
   }
 
   // Redraws everything that depends on the interviews, codes and sessions.
@@ -793,6 +798,7 @@
         let body = {}; try { body = await res.json(); } catch (e) {}
         if (!res.ok) { paint(res.status === 429 ? 'Too many decisions today. Try again tomorrow.' : 'Could not save the decision. Check your connection and try again.'); return; }
         decisions[a.code + '__' + s.uid] = { decision: decision, sessionDate: typeof s.date === 'number' ? s.date : 0, emailedAt: body.emailed ? (Date.now() || 1) : 0, email: email };
+        renderParticipants();   // the Decision column
         if (decision === 'fail' && body.emailError === 'not_configured') paint('Marked as failed, but the email was not sent: email is not set up on the server yet. (Site owner: see Email in the README.)');
         else if (decision === 'fail' && body.emailError) paint('Marked as failed, but the email could not be sent. Click Fail to try again.');
         else paint();
