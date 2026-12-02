@@ -98,7 +98,10 @@
   const tsMs = (t) => (t && typeof t.toMillis === 'function') ? t.toMillis() : (typeof t === 'number' ? t : 0);
   const fmtDateTime = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + '\n' + new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const BAND = { A: 95, B: 85, C: 75, D: 65, F: 45 }; // a letter grade's usual percent band
-  const scoreOf = (s) => (s && s.results && s.results.length) ? Math.round(s.results.reduce((n, r) => n + BAND[G.ofResult(r)], 0) / s.results.length) : null;
+  // A real grade is one the AI gave. Answers the AI has not graded yet are never scored by the old automatic formula.
+  const hasGrade = (r) => !!r && G.POINTS[r.grade] !== undefined;
+  const fullyGraded = (s) => !!(s && s.results && s.results.length && s.results.every(hasGrade));
+  const scoreOf = (s) => fullyGraded(s) ? Math.round(s.results.reduce((n, r) => n + BAND[r.grade], 0) / s.results.length) : null;
   const doneAt = (s) => tsMs(s.finishedAt) || s.date || 0;
   const minutesOf = (s) => (s && s.complete && s.finishedAt && s.date) ? (tsMs(s.finishedAt) - s.date) / 60000 : null;
   const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
@@ -480,6 +483,7 @@
     try { codes = await A.listCodes(user.uid); } catch (e) { codes = {}; }
     await loadSessions();
     renderAll();
+    gradePending();
   }
   async function loadList(target) {
     show('cLoading');
@@ -490,6 +494,7 @@
     show(target || 'cDashView');
     await loadSessions();   // the participants, scores and stats
     renderAll();
+    gradePending();
     return true;
   }
   // After a refresh: go back to the page the user was on.
@@ -752,21 +757,51 @@
 
   function answerBox(r) {
     const box = el('div', 'hist-answer');
-    const g = G.ofResult(r);
     const head = el('div', 'co-ans-head');
-    head.append(el('p', 'hist-q', r.q), el('strong', 'iv-chip grade-' + g, g));
+    head.append(el('p', 'hist-q', r.q), hasGrade(r) ? el('strong', 'iv-chip grade-' + r.grade, r.grade) : el('strong', 'iv-chip grade-pending', '…'));
     box.append(head, el('p', r.kind === 'code' ? 'hist-a hist-code' : 'hist-a', r.a));
     if (r.kind === 'code' && r.s && r.s.tests) box.appendChild(el('p', 'mono small hist-m', 'Tests passed ' + r.s.tests.passed + '/' + r.s.tests.total));
     if (r.feedback) {
       box.appendChild(el('p', 'hist-a', r.feedback));
       if (r.improve) box.appendChild(el('p', 'hist-a', 'To improve: ' + r.improve));
     } else {
-      box.appendChild(el('p', 'mono small hist-m', 'Automatic score (no AI review)'));
+      box.appendChild(el('p', 'mono small hist-m', hasGrade(r) ? '' : 'Not graded yet. The AI grade appears here once it has reviewed this answer.'));
     }
     return box;
   }
 
   // One candidate's row: status, grade, AI summary and every answer. s is their session, or null if they have not started.
+  /* ---------- real grades: ask the server to have the AI grade finished answers that were left ungraded ---------- */
+  const gradeState = {};      // '<code>__<uid>' -> 'running' | 'tried'
+  let gradeChain = Promise.resolve();
+  // Shows the view the address bar names again, so new grades appear (used after grading finishes).
+  function reopenCurrent() {
+    const h = window.location.hash.replace(/^#/, ''), i = h.indexOf('/'), k = i < 0 ? h : h.slice(0, i), rest = i < 0 ? '' : h.slice(i + 1);
+    if (k === 'review') { const a = mine.filter((x) => x.code === rest)[0]; if (a) openReview(a); }
+    else if (k === 'applicant') { try { openApplicant(decodeURIComponent(rest)); } catch (e) {} }
+  }
+  function gradeOne(a, s, manual) {
+    const key = a.code + '__' + s.uid;
+    if (gradeState[key] === 'running') return gradeChain;
+    gradeState[key] = 'running';
+    gradeChain = gradeChain.then(async function () {
+      try {
+        const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+        await fetch('/api/grade-session', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ code: a.code, uid: s.uid }) });
+      } catch (e) { /* shown as "Not graded yet"; the Grade with AI button tries again */ }
+      gradeState[key] = 'tried';
+      try { await loadSessions(); renderAll(); reopenCurrent(); } catch (e) {}
+    });
+    return gradeChain;
+  }
+  // Every finished candidate whose answers have no AI grade yet is graded once per visit.
+  function gradePending() {
+    let n = 0;
+    mine.forEach((a) => (sessionsByCode[a.code] || []).forEach(function (s) {
+      if (s && s.uid && s.complete && s.results && s.results.length && !fullyGraded(s) && !gradeState[a.code + '__' + s.uid] && n < 25) { n++; gradeOne(a, s); }
+    }));
+  }
+
   // The company's decision for this candidate's current attempt, or null (a retake starts fresh).
   function decisionFor(code, s) {
     const d = s && s.uid ? decisions[code + '__' + s.uid] : null;
@@ -862,9 +897,9 @@
     const shown = personName(a, email) || (s && s.name) || '';
     who.append(el('strong', null, shown || email), el('span', 'co-sub', ' ' + (shown ? email + ' · ' : '') + status));
     sum.appendChild(who);
-    if (s && s.results && s.results.length) {
-      const g = s.grade || G.overall(s.results);
-      sum.appendChild(el('strong', 'iv-chip grade-' + g, g));
+    if (s && s.complete && s.results && s.results.length) {
+      if (fullyGraded(s)) { const g = G.POINTS[s.grade] !== undefined ? s.grade : G.overall(s.results); sum.appendChild(el('strong', 'iv-chip grade-' + g, g)); }
+      else sum.appendChild(el('strong', 'iv-chip grade-pending', '…'));   // no automatic F: the grade shows once the AI has graded the answers
     }
     d.appendChild(sum);
     // This candidate's own code, to send to them.
@@ -886,6 +921,12 @@
       }
       (s.results || []).forEach((r) => d.appendChild(answerBox(r)));
       const actions = el('div', 'co-actions co-actions-left co-pad');
+      if (s.complete && !fullyGraded(s)) {
+        const gb = el('button', 'btn btn-teal btn-sm', gradeState[a.code + '__' + s.uid] === 'running' ? 'Grading…' : 'Grade with AI'); gb.type = 'button';
+        gb.disabled = gradeState[a.code + '__' + s.uid] === 'running';
+        gb.addEventListener('click', () => gradeOne(a, s, true));
+        actions.appendChild(gb);
+      }
       const reset = el('button', 'btn btn-ghost btn-sm co-danger', 'Let them retake'); reset.type = 'button';
       reset.addEventListener('click', async function () {
         if (!confirm('Delete ' + email + '\'s answers so they can take the pre-assessment again?')) return;
@@ -912,6 +953,7 @@
     catch (e) { $('rLoading').textContent = 'Could not load sessions. Check your connection and try again.'; return; }
     $('rLoading').classList.add('hidden');
     sessionsByCode[a.code] = sessions; renderSide();
+    gradePending();
 
     const byEmail = {};
     sessions.forEach((s) => { byEmail[s.email] = s; });
@@ -925,7 +967,7 @@
     );
 
     // Completed first, best grade first; then in progress; then not started.
-    const rank = (e) => { const s = byEmail[e]; return !s ? 0 : s.complete ? 100 + G.POINTS[s.grade || G.overall(s.results)] : 50; };
+    const rank = (e) => { const s = byEmail[e]; return !s ? 0 : s.complete ? 100 + (fullyGraded(s) ? G.POINTS[G.POINTS[s.grade] !== undefined ? s.grade : G.overall(s.results)] : 0) : 50; };
     emails.sort((x, y) => rank(y) - rank(x));
 
     emails.forEach((email) => $('rList').appendChild(candidateRow(a, email, byEmail[email], () => openReview(mine.filter((x) => x.code === a.code)[0] || a))));

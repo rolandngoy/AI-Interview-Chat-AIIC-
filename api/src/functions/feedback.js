@@ -11,23 +11,7 @@ const infra = require('../infra');
 const deps = {
   verifyToken: infra.verifyToken,
   consumeUsage: (uid, day, limit) => infra.consumeUsage(uid, day, limit, 'feedback'),
-  callModel: async (system, user, schema) => {
-    if (infra.useOpenAI()) {
-      return infra.openaiChat(system, user, {
-        model: process.env.OPENAI_FEEDBACK_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini',
-        maxTokens: 6000, timeoutMs: 38000, schema: schema, schemaName: 'feedback'
-      });
-    }
-    const res = await infra.client().messages.create({
-      model: process.env.AI_FEEDBACK_MODEL || process.env.AI_MODEL || 'claude-opus-5-5',
-      max_tokens: 6000,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: schema } },
-      system: system,
-      messages: [{ role: 'user', content: user }]
-    }, { timeout: 38000, maxRetries: 0 }); // must finish inside the platform's request limit
-    if (res.stop_reason === 'refusal') return { refused: true };
-    return { text: res.content.filter((b) => b.type === 'text').map((b) => b.text).join('') };
-  }
+  callModel: infra.callFeedbackModel
 };
 
 const handle = makeFeedbackHandler(deps);

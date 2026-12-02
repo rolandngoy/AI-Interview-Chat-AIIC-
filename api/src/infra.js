@@ -248,6 +248,31 @@ async function getUserInfo(uid) {
   try { const u = await authAdmin.getUser(uid); return { email: u.email || '', name: u.displayName || '' }; } catch (e) { return null; }
 }
 
+// Writes AI grades into a candidate's session (server side only; the candidate's own rules are not involved).
+async function saveGraded(code, uid, patch) {
+  initFirebase();
+  await db.collection('assessments').doc(code).collection('sessions').doc(uid).set(patch, { merge: true });
+}
+
+// The AI call used for grading answers (shared by /api/feedback and /api/grade-session).
+async function callFeedbackModel(system, user, schema) {
+  if (useOpenAI()) {
+    return openaiChat(system, user, {
+      model: process.env.OPENAI_FEEDBACK_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini',
+      maxTokens: 6000, timeoutMs: 38000, schema: schema, schemaName: 'feedback'
+    });
+  }
+  const res = await client().messages.create({
+    model: process.env.AI_FEEDBACK_MODEL || process.env.AI_MODEL || 'claude-opus-5-5',
+    max_tokens: 6000,
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: schema } },
+    system: system,
+    messages: [{ role: 'user', content: user }]
+  }, { timeout: 38000, maxRetries: 0 }); // must finish inside the platform's request limit
+  if (res.stop_reason === 'refusal') return { refused: true };
+  return { text: res.content.filter((b) => b.type === 'text').map((b) => b.text).join('') };
+}
+
 // Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
 const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 async function sendEmail(mail) {
@@ -323,4 +348,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, claimCancelEmail, releaseCancelEmail, getUserInfo, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, saveGraded, callFeedbackModel, claimCancelEmail, releaseCancelEmail, getUserInfo, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

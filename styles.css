@@ -1255,3 +1255,5 @@ textarea.ca-input { resize: vertical; min-height: 84px; }
 .pn-msg { margin: 0; font-size: 14px; color: #FF9A9A; min-height: 1.2em; }
 .pn-msg.is-ok { color: #6FE3A5; }
 @media (max-width: 560px) { .pn-form { grid-template-columns: 1fr; } }
+.grade-pending { --gc: #9AA0BF; }
+.ca-main .grade-pending { --gc: #9AA0BF; }
