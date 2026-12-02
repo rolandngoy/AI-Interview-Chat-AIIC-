@@ -205,6 +205,33 @@ async function deleteDecision(code, uid) {
   await db.collection('decisions').doc(code + '__' + uid).delete();
 }
 
+// Pro subscribers for the price-change email: [{ uid, interval, status }]. Server side only.
+async function listSubscribers() {
+  initFirebase();
+  const snap = await db.collection('billing').where('plan', '==', 'pro').get();
+  return snap.docs.map((d) => ({ uid: d.id, interval: d.data().interval || 'monthly', status: d.data().status || '' }));
+}
+// The sign-in email of each account: { uid: email }.
+async function emailsFor(uids) {
+  initFirebase();
+  const out = {};
+  for (let i = 0; i < uids.length; i += 100) {
+    const res = await authAdmin.getUsers(uids.slice(i, i + 100).map((uid) => ({ uid: uid })));
+    res.users.forEach((u) => { if (u.email) out[u.uid] = u.email; });
+  }
+  return out;
+}
+// Marks one subscriber as having received a price notice. Returns false if they already had.
+async function claimNoticeSent(id, uid) {
+  initFirebase();
+  try { await db.collection('priceNotices').doc(id).collection('sent').doc(uid).create({ at: Date.now() }); return true; }
+  catch (e) { if (e && (e.code === 6 || /already exists/i.test(String(e.message)))) return false; throw e; }
+}
+async function releaseNoticeSent(id, uid) {
+  initFirebase();
+  await db.collection('priceNotices').doc(id).collection('sent').doc(uid).delete();
+}
+
 // Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
 const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 async function sendEmail(mail) {
@@ -214,6 +241,19 @@ async function sendEmail(mail) {
     headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(Object.assign({ from: require('./notify').fromHeader(process.env.EMAIL_FROM, mail.fromName), to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }, mail.replyTo ? { reply_to: mail.replyTo } : {})),
     signal: AbortSignal.timeout(10000)
+  });
+  return res.ok;
+}
+
+// Sends many emails in one go (Resend's batch endpoint takes up to 100). True if they were all accepted.
+async function sendEmailBatch(mails) {
+  if (!emailReady() || !mails.length) return false;
+  const { fromHeader } = require('./notify');
+  const res = await fetch('https://api.resend.com/emails/batch', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(mails.map((m) => Object.assign({ from: fromHeader(process.env.EMAIL_FROM, m.fromName), to: [m.to], subject: m.subject, text: m.text, html: m.html }, m.replyTo ? { reply_to: m.replyTo } : {}))),
+    signal: AbortSignal.timeout(20000)
   });
   return res.ok;
 }
@@ -267,4 +307,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

@@ -74,6 +74,49 @@
     $('aStats').classList.remove('hidden');
     render();
   }
+  /* ---------- Pro price increase announcement ---------- */
+  const pnMsg = (t, ok) => { const m = $('pnMsg'); m.textContent = t; m.classList.toggle('is-ok', !!ok); };
+  const PN_ERR = {
+    bad_monthly: 'Enter the monthly price now and the new monthly price (numbers like 20 or 24.99).',
+    bad_annual: 'For a yearly price, fill in both the price now and the new price, or leave both empty.',
+    not_an_increase: 'The new price must be higher than the current price.',
+    bad_date: 'Choose the date the new price starts.',
+    date_in_past: 'The start date must be in the future.',
+    email_not_configured: 'Email is not set up on the server yet (RESEND_API_KEY and EMAIL_FROM in Azure, see the README).',
+    forbidden: 'Only the site admin can send this.',
+    delivery_failed: 'The email service refused the message. Try again in a moment.'
+  };
+  async function pnCall(mode) {
+    const f = $('pnForm').elements;
+    const body = { mode: mode, oldMonthly: f.oldMonthly.value, newMonthly: f.newMonthly.value, oldAnnual: f.oldAnnual.value, newAnnual: f.newAnnual.value, effective: f.effective.value };
+    const fb = AIIC_AUTH.auth && AIIC_AUTH.auth.currentUser;
+    if (!fb) { window.location.replace('/login'); return null; }
+    const res = await fetch('/api/price-notice', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': await fb.getIdToken(true) }, body: JSON.stringify(body) });
+    let out = {}; try { out = await res.json(); } catch (e) {}
+    return { ok: res.ok, status: res.status, out: out, body: body };
+  }
+  async function pnRun(mode) {
+    $('pnPreview').disabled = $('pnSend').disabled = true;
+    pnMsg(mode === 'send' ? 'Sending…' : 'Sending a preview…', true);
+    try {
+      const r = await pnCall(mode);
+      if (!r) return;
+      if (!r.ok) { pnMsg(PN_ERR[r.out.error] || 'Could not send (' + r.status + '). Try again.', false); return; }
+      if (mode === 'preview') { pnMsg('Preview sent to ' + r.out.to + '. Check your inbox' + (r.out.preview > 1 ? ' (one email for monthly, one for yearly subscribers).' : '.'), true); return; }
+      const o = r.out;
+      pnMsg('Done. Sent to ' + o.sent + ' of ' + o.subscribers + ' subscribers.' + (o.alreadySent ? ' ' + o.alreadySent + ' had already received this announcement.' : '') + (o.noPrice ? ' ' + o.noPrice + ' yearly subscriber(s) skipped because no yearly price was entered.' : '') + (o.noEmail ? ' ' + o.noEmail + ' had no email address.' : '') + (o.failed ? ' ' + o.failed + ' could not be sent. Click the button again to retry them.' : ''), !o.failed);
+    } catch (e) { pnMsg('Could not reach the server. Check your connection and try again.', false); }
+    finally { $('pnPreview').disabled = $('pnSend').disabled = false; }
+  }
+  $('pnPreview').addEventListener('click', () => pnRun('preview'));
+  $('pnSend').addEventListener('click', function () {
+    const f = $('pnForm').elements;
+    const days = f.effective.value ? Math.round((Date.parse(f.effective.value + 'T00:00:00') - Date.now()) / 864e5) : null;
+    const warn = days != null && days < 30 ? '\n\nThe new price starts in under 30 days. Many places expect at least 30 days of notice for a price increase.' : '';
+    if (!confirm('Email ALL active Pro subscribers that Pro goes from $' + f.oldMonthly.value + ' to $' + f.newMonthly.value + ' per month' + (f.effective.value ? ' on ' + f.effective.value : '') + '?\n\nThis cannot be unsent.' + warn)) return;
+    pnRun('send');
+  });
+
   $('aSearch').addEventListener('input', render);
   $('aRetry').addEventListener('click', load);
   AIIC_AUTH.ready.then(function () {

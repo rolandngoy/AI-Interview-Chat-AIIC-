@@ -1241,3 +1241,17 @@ textarea.ca-input { resize: vertical; min-height: 84px; }
 .ca-decided.is-fail { background: #DC2626; }
 .ca-table td .ca-decided { margin-left: 0; }
 .ca-decided.is-pending { background: #FFF3DC; color: #B26A00; }
+
+/* admin: price increase announcement */
+.pn { margin: 18px 0 28px; border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 14px 18px; }
+.pn > summary { cursor: pointer; font-weight: 600; }
+.pn-help { color: var(--dim); font-size: 14px; line-height: 1.55; margin: 12px 0 16px; }
+.pn-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.pn-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.pn-form small { opacity: .7; }
+.pn-form .role-search { max-width: none; }
+.pn-wide, .pn-btns, .pn-msg { grid-column: 1 / -1; }
+.pn-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+.pn-msg { margin: 0; font-size: 14px; color: #FF9A9A; min-height: 1.2em; }
+.pn-msg.is-ok { color: #6FE3A5; }
+@media (max-width: 560px) { .pn-form { grid-template-columns: 1fr; } }

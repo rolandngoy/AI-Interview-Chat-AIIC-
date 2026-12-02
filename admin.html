@@ -28,6 +28,23 @@
 
     <div><a href="/roles" class="btn btn-ghost btn-sm">← Return to roles</a></div>
 
+    <details class="pn" id="pnBox">
+      <summary>Announce a Pro price increase</summary>
+      <p class="pn-help">Emails every active Pro subscriber that the price is going up, and when. Send yourself a preview first. Each subscriber gets a given announcement only once. This does not change what Stripe charges: move the subscriptions to the new price in Stripe too.</p>
+      <form id="pnForm" class="pn-form" novalidate>
+        <label>Monthly price now ($)<input class="role-search" name="oldMonthly" inputmode="decimal" value="20"></label>
+        <label>Monthly price from then ($)<input class="role-search" name="newMonthly" inputmode="decimal" placeholder="25"></label>
+        <label>Yearly price now ($) <small>optional</small><input class="role-search" name="oldAnnual" inputmode="decimal" value="192"></label>
+        <label>Yearly price from then ($) <small>optional</small><input class="role-search" name="newAnnual" inputmode="decimal" placeholder="240"></label>
+        <label class="pn-wide">The new price starts on<input class="role-search" name="effective" type="date"></label>
+        <div class="pn-btns">
+          <button type="button" class="btn btn-teal btn-md" id="pnPreview">Send me a preview</button>
+          <button type="button" class="btn btn-accent btn-md" id="pnSend">Email all subscribers</button>
+        </div>
+        <p class="pn-msg" id="pnMsg" role="status"></p>
+      </form>
+    </details>
+
     <h1 class="login-title">All accounts</h1>
     <div class="iv-scores hist-stats hidden" id="aStats"></div>
     <input class="role-search" id="aSearch" type="search" placeholder="Search by name or email" aria-label="Search accounts">
