@@ -1230,7 +1230,7 @@
   /* ---------- billing & plan (Stripe) ----------
      The plan lives at billing/{uid}. Only the server's Stripe webhook writes it; this page just reads it.
      Upgrading opens Stripe's own payment page; "Manage subscription" opens Stripe's billing portal. */
-  const FREE_INTERVIEWS = 10;
+  const FREE_INTERVIEWS = 3;
   const PRO_STATUSES = ['active', 'trialing', 'past_due'];
   let bpAnnual = false;
   let billing = null; // { plan, status, interval, currentPeriodEnd, cancelAtPeriodEnd, customerId } or null
