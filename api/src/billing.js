@@ -102,6 +102,58 @@ function makePortalHandler(deps) {
 
 // POST /api/stripe-webhook. Stripe signs every call; anything unsigned or forged is rejected.
 // deps.saveBilling(uid, data) must ignore data older than what is stored (data.eventAt).
+const SITE = 'https://aiinterviewchat.dev';
+const SUPPORT = 'aiinterviewchat@gmail.com';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// The short "sorry to see you go" email. endsAt: ms when Pro stops (null if it already has). Sent as AI Interview Chat.
+function cancellationMessage(name, endsAt, now) {
+  const first = String(name || '').replace(/[\r\n]+/g, ' ').trim().split(/\s+/)[0].slice(0, 40);
+  const hi = first ? 'Hi ' + first + ',' : 'Hi there,';
+  const d = endsAt ? new Date(endsAt) : null;
+  const date = d ? MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear() : '';
+  const ending = d && endsAt > (now || Date.now());
+  const link = SITE + '/company-home#settings/billing';
+  const lines = [
+    "We're sorry to see you go.",
+    ending ? 'Your Pro plan has been cancelled. You keep full Pro access until ' + date + ', and you will not be charged again.' : 'Your Pro plan has ended, and you will not be charged again.',
+    'Here is what you will miss on the Free plan:'
+  ];
+  const bullets = ['Advanced AI feedback on every answer', 'Up to 100 participant interviews a month (Free has 3)', 'Unlimited interview templates, team members and advanced analytics'];
+  const close = (ending ? 'Changed your mind, or was it a mistake? You can keep Pro any time before ' + date + ' from Billing & Plan, under Manage subscription. It takes one click and nothing changes.' : 'If you would like Pro back, it is one click from Billing & Plan, and your interviews and settings are all still there.') +
+    ' And if something let you down, just reply and tell us. We read every message and want to make it right.';
+  const cta = ending ? 'Keep my Pro plan' : 'Bring back Pro';
+  return {
+    subject: "We're sorry to see you go",
+    text: hi + '\n\n' + lines.join('\n\n') + '\n' + bullets.map((b) => '- ' + b).join('\n') + '\n\n' + close + '\n\n' + cta + ': ' + link + '\n\nThe AI Interview Chat team',
+    html: '<div style="font-family:Arial,Helvetica,sans-serif;color:#1D1F3A;max-width:540px;line-height:1.65"><p>' + escHtml(hi) + '</p>' +
+      lines.map((l, i) => '<p' + (i === 0 ? ' style="font-size:18px"><strong' : '><span') + '>' + escHtml(l) + (i === 0 ? '</strong>' : '</span>') + '</p>').join('') +
+      '<ul style="padding-left:20px;margin:0 0 14px">' + bullets.map((b) => '<li>' + escHtml(b) + '</li>').join('') + '</ul><p>' + escHtml(close) + '</p>' +
+      '<p style="margin:22px 0"><a href="' + link + '" style="background:#4B3BD6;color:#FFFFFF;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:bold">' + cta + '</a></p>' +
+      '<p>The AI Interview Chat team</p></div>'
+  };
+}
+
+// Sends the cancellation email once per subscription, when someone cancels. Never throws: an email problem must not fail the webhook.
+async function maybeCancellationEmail(deps, event, obj, data, uid) {
+  try {
+    if (!deps.sendEmail || !deps.claimCancelEmail || !deps.emailReady || !deps.emailReady() || !obj || !obj.id) return;
+    const prev = (event.data && event.data.previous_attributes) || {};
+    if (event.type === 'customer.subscription.updated' && obj.cancel_at_period_end === false && prev.cancel_at_period_end === true) { await deps.releaseCancelEmail(obj.id); return; }   // they resumed
+    const scheduled = event.type === 'customer.subscription.updated' && obj.cancel_at_period_end === true && prev.cancel_at_period_end === false && PRO_STATUSES.indexOf(obj.status) !== -1;
+    const ended = event.type === 'customer.subscription.deleted' && obj.status === 'canceled';
+    if (!scheduled && !ended) return;
+    if (!(await deps.claimCancelEmail(obj.id))) return;                  // already sent for this subscription
+    const who = await deps.getUserInfo(uid);
+    if (!who || !who.email) { await deps.releaseCancelEmail(obj.id); return; }
+    const m = cancellationMessage(who.name, scheduled ? data.currentPeriodEnd : null, (event.created || 0) * 1000);
+    const mail = { to: who.email, subject: m.subject, text: m.text, html: m.html, replyTo: SUPPORT };
+    const ok = (await deps.sendEmail(mail)) || (await deps.sendEmail(mail));
+    if (!ok) await deps.releaseCancelEmail(obj.id);
+  } catch (e) { /* ignored on purpose */ }
+}
+
 function makeWebhookHandler(deps) {
   return async function handle(rawBody, signature) {
     if (!deps.configured) return { status: 503, body: { error: 'not_configured' } };
@@ -119,11 +171,14 @@ function makeWebhookHandler(deps) {
       } else if (/^customer\.subscription\.(created|updated|deleted|paused|resumed)$/.test(event.type)) {
         const data = fromSubscription(obj);
         const uid = (obj.metadata && obj.metadata.uid) || (data.customerId ? await deps.findUidByCustomer(data.customerId) : null);
-        if (uid) await deps.saveBilling(uid, Object.assign(data, { eventAt: eventAt }));
+        if (uid) {
+          await deps.saveBilling(uid, Object.assign(data, { eventAt: eventAt }));
+          await maybeCancellationEmail(deps, event, obj, data, uid);
+        }
       }
     } catch (e) { return { status: 500, body: { error: 'save_failed' } }; } // Stripe retries on errors
     return { status: 200, body: { received: true } };
   };
 }
 
-module.exports = { INTERVALS, PRO_STATUSES, isPro, validateCheckout, siteUrl, fromSubscription, makeCheckoutHandler, makePortalHandler, makeWebhookHandler };
+module.exports = { cancellationMessage, INTERVALS, PRO_STATUSES, isPro, validateCheckout, siteUrl, fromSubscription, makeCheckoutHandler, makePortalHandler, makeWebhookHandler };

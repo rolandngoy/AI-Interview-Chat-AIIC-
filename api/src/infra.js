@@ -232,6 +232,22 @@ async function releaseNoticeSent(id, uid) {
   await db.collection('priceNotices').doc(id).collection('sent').doc(uid).delete();
 }
 
+// One cancellation email per Stripe subscription. Returns false if it was already sent.
+async function claimCancelEmail(subId) {
+  initFirebase();
+  try { await db.collection('cancelEmails').doc(subId).create({ at: Date.now() }); return true; }
+  catch (e) { if (e && (e.code === 6 || /already exists/i.test(String(e.message)))) return false; throw e; }
+}
+async function releaseCancelEmail(subId) {
+  initFirebase();
+  await db.collection('cancelEmails').doc(subId).delete().catch(() => {});
+}
+// { email, name } of an account, or null.
+async function getUserInfo(uid) {
+  initFirebase();
+  try { const u = await authAdmin.getUser(uid); return { email: u.email || '', name: u.displayName || '' }; } catch (e) { return null; }
+}
+
 // Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
 const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 async function sendEmail(mail) {
@@ -307,4 +323,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, claimCancelEmail, releaseCancelEmail, getUserInfo, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

@@ -85,5 +85,31 @@ assert.strictEqual(B.fromSubscription(sub({ customer: { id: 'cus_9' } })).custom
   const ignored = await wh(deps(), { type: 'invoice.paid', created: 40, data: { object: {} } });
   assert.ok(ignored.status === 200 && saved.length === 0);
   assert.strictEqual((await wh(deps({ saveBilling: async () => { throw new Error('db'); } }), { type: 'customer.subscription.updated', created: 1, data: { object: sub() } })).status, 500);
+  // "sorry to see you go" email
+  const msg = B.cancellationMessage('Sam <b>Lee</b>', Date.UTC(2027, 0, 15), Date.UTC(2026, 11, 2));
+  assert.ok(msg.subject.startsWith("We're sorry to see you go") && msg.text.includes('Hi Sam') && msg.text.includes('until January 15, 2027') && msg.text.includes('Keep my Pro plan') && !msg.html.includes('<b>Lee'));
+  assert.ok(msg.text.length < 1300);                                                                      // short
+  assert.ok(B.cancellationMessage('', null, 0).text.includes('Your Pro plan has ended') && B.cancellationMessage('', null, 0).text.startsWith('Hi there,'));
+  const mails = [], claimed = new Set();
+  const mailDeps = (o) => deps(Object.assign({ emailReady: () => true, sendEmail: async (m) => { mails.push(m); return true; }, claimCancelEmail: async (id) => !claimed.has(id) && !!claimed.add(id), releaseCancelEmail: async (id) => { claimed.delete(id); }, getUserInfo: async () => ({ email: 'sam@x.com', name: 'Sam Lee' }) }, o || {}));
+  const cancelEv = (extra) => Object.assign({ type: 'customer.subscription.updated', created: 50, data: { object: sub({ cancel_at_period_end: true }), previous_attributes: { cancel_at_period_end: false } } }, extra || {});
+  await wh(mailDeps(), cancelEv());
+  assert.deepStrictEqual([mails.length, mails[0].to, mails[0].replyTo], [1, 'sam@x.com', 'aiinterviewchat@gmail.com']);
+  await wh(mailDeps(), cancelEv());                                                                       // the same cancellation never emails twice
+  await wh(mailDeps(), { type: 'customer.subscription.deleted', created: 60, data: { object: sub({ status: 'canceled', metadata: {} }) } });   // and the later end-of-period event does not repeat it
+  assert.strictEqual(mails.length, 1);
+  await wh(mailDeps(), { type: 'customer.subscription.updated', created: 55, data: { object: sub({ cancel_at_period_end: false }), previous_attributes: { cancel_at_period_end: true } } });   // resumed
+  await wh(mailDeps(), cancelEv());                                                                       // cancels again later: a new email
+  assert.strictEqual(mails.length, 2);
+  claimed.clear(); mails.length = 0;
+  await wh(mailDeps(), { type: 'customer.subscription.deleted', created: 70, data: { object: sub({ status: 'canceled', metadata: {} }) } });   // cancelled straight away
+  assert.ok(mails.length === 1 && mails[0].text.includes('has ended'));
+  claimed.clear(); mails.length = 0;
+  await wh(mailDeps(), { type: 'customer.subscription.deleted', created: 71, data: { object: sub({ status: 'incomplete_expired', metadata: {} }) } });  // an abandoned checkout is not a cancellation
+  await wh(mailDeps(), { type: 'customer.subscription.updated', created: 72, data: { object: sub(), previous_attributes: { status: 'trialing' } } });   // ordinary updates send nothing
+  assert.strictEqual(mails.length, 0);
+  // email trouble never fails the webhook
+  assert.strictEqual((await wh(mailDeps({ sendEmail: async () => { throw new Error('mail'); } }), cancelEv())).status, 200);
+  assert.strictEqual((await wh(mailDeps({ emailReady: () => false }), cancelEv({ created: 80 }))).status, 200);
   console.log('billing tests passed');
 })().catch((e) => { console.error(e); process.exit(1); });
