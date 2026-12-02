@@ -44,6 +44,11 @@
       "statusCode": 301
     },
     {
+      "route": "/refund-policy.html",
+      "redirect": "/refund-policy",
+      "statusCode": 301
+    },
+    {
       "route": "/roles.html",
       "redirect": "/roles",
       "statusCode": 301
