@@ -52,6 +52,11 @@
 
   const VIEWS = ['cLoading', 'cNotCompany', 'cAnalyticsView', 'cSettingsView', 'cDashView', 'cListView', 'cPartView', 'cEditView', 'cReviewView', 'cApplicantView'];
   const NAV_OF = { cAnalyticsView: 'analytics', cSettingsView: 'settings', cDashView: 'dash', cListView: 'interviews', cEditView: 'create', cReviewView: 'interviews', cApplicantView: 'participants' };
+  // The address bar remembers where the user is (#settings/billing, #review/CODE, ...) so a refresh returns there.
+  const START = window.location.hash.replace(/^#/, '');
+  let curStab = 'profile';
+  function mark(h) { try { history.replaceState(null, '', window.location.pathname + window.location.search + '#' + h); } catch (e) {} }
+  const hashFor = (id) => ({ cDashView: 'dash', cListView: 'interviews', cAnalyticsView: 'analytics', cPartView: partMode, cSettingsView: 'settings/' + curStab })[id];
   let partMode = 'participants'; // what the Participants page shows: everyone, or only people with results
   let backTo = 'cDashView';      // where Back / Cancel returns to
   const MAIN_VIEWS = ['cDashView', 'cListView', 'cPartView'];
@@ -63,6 +68,7 @@
     $('caTopNav').classList.toggle('hidden', !inShell);
     $('caUser').classList.toggle('hidden', id === 'cLoading');
     if (MAIN_VIEWS.indexOf(id) !== -1) backTo = id;
+    const hf = hashFor(id); if (hf) mark(hf);
     const key = id === 'cPartView' ? partMode : NAV_OF[id];
     document.querySelectorAll('[data-nav]').forEach((b) => b.classList.toggle('is-active', b.dataset.nav === key));
     window.scrollTo(0, 0);
@@ -433,7 +439,7 @@
   /* ---------- one person, across all interviews ---------- */
   function openApplicant(email, focusCode) {
     const p = applicants().filter((x) => x.email === email)[0];
-    show('cApplicantView');
+    show('cApplicantView'); mark('applicant/' + encodeURIComponent(email));
     const list = $('aList');
     list.replaceChildren();
     if (!p) { $('aHeading').textContent = email; $('aSub').textContent = 'This applicant is no longer on any of your interviews.'; return; }
@@ -465,12 +471,25 @@
   async function loadList(target) {
     show('cLoading');
     try { mine = await A.listMine(user.uid); }
-    catch (e) { mine = []; $('cLoading').textContent = 'Could not load your interviews. Check your connection and refresh.'; return; }
+    catch (e) { mine = []; $('cLoading').textContent = 'Could not load your interviews. Check your connection and refresh.'; return false; }
     try { codes = await A.listCodes(user.uid); } catch (e) { codes = {}; }
     renderAll();
     show(target || 'cDashView');
     await loadSessions();   // the participants, scores and stats
     renderAll();
+    return true;
+  }
+  // After a refresh: go back to the page the user was on.
+  function restore() {
+    if (new URLSearchParams(window.location.search).get('billing')) return;
+    const i = START.indexOf('/'), k = i < 0 ? START : START.slice(0, i), rest = i < 0 ? '' : START.slice(i + 1);
+    const find = () => mine.filter((x) => x.code === rest)[0];
+    if (['dash', 'interviews', 'analytics', 'participants', 'results'].indexOf(k) !== -1) { if (k !== 'dash') go(k); }
+    else if (k === 'create') openEditor(null);
+    else if (k === 'settings') { go('settings'); if (['profile', 'team', 'integrations', 'billing'].indexOf(rest) !== -1) setStab(rest); }
+    else if (k === 'edit') { const a = find(); if (a) openEditor(a); }
+    else if (k === 'review') { const a = find(); if (a) openReview(a); }
+    else if (k === 'applicant') { try { openApplicant(decodeURIComponent(rest)); } catch (e) {} }
   }
 
   /* ---------- send an interview to one participant ---------- */
@@ -630,7 +649,7 @@
     updateCandCount();
     $('eAiText').value = ''; $('eAiMsg').textContent = '';
     $('eAi').open = !!ai;
-    show('cEditView');
+    show('cEditView'); mark(a ? 'edit/' + a.code : 'create');
     if (ai) $('eAiText').focus();
   }
   form.elements.role.addEventListener('change', function () { if (BANK[this.value.trim()]) pickBankRole(this.value.trim()); });
@@ -780,7 +799,7 @@
   }
 
   async function openReview(a) {
-    show('cReviewView');
+    show('cReviewView'); mark('review/' + a.code);
     $('rHeading').textContent = a.title;
     $('rSub').textContent = a.role + ' · ' + a.questions.length + ' questions';
     $('rList').replaceChildren();
@@ -860,6 +879,7 @@
   }
   const SOON = {};
   function setStab(which) {
+    curStab = which; mark('settings/' + which);
     document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
     const soon = SOON[which];
     const integ = which === 'integrations', bill = which === 'billing', team = which === 'team';
@@ -1500,7 +1520,7 @@
     // An older account that has a name but no logo yet: look it up once.
     if (profile && profile.name && !profile.logo && !profile.logoTried) autoLogo(profile.name);
     applyColor();
-    loadList('cDashView');
+    loadList('cDashView').then(function (ok) { if (ok) restore(); });
     billingReturn();
   });
 })();
