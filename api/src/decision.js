@@ -33,13 +33,13 @@ function rejectionMessage(m) {
 }
 
 /* deps: verifyToken(token) -> claims, consumeUsage(uid, day, limit, bucket), getAssessment(code), getSession(code, uid),
- *       getCompany(uid), getDecision(code, uid), saveDecision(code, uid, data), emailReady(), sendEmail(mail), now() */
+ *       getCompany(uid), getDecision(code, uid), saveDecision(code, uid, data), deleteDecision(code, uid), emailReady(), sendEmail(mail), now() */
 function makeDecisionHandler(deps) {
   const day = () => new Date().toISOString().slice(0, 10);
   const now = deps.now || Date.now;
   return async function handle(token, body) {
     const code = clip(body && body.code, 60), uid = clip(body && body.uid, 128);
-    const decision = body && (body.decision === 'pass' || body.decision === 'fail') ? body.decision : '';
+    const decision = body && (body.decision === 'pass' || body.decision === 'fail' || body.decision === 'clear') ? body.decision : '';   // 'clear' removes the record when a participant is deleted
     if (!code || !uid || !decision || /[\/\s]/.test(code + uid)) return { status: 400, body: { error: 'bad_request' } };
     let claims;
     try { claims = await deps.verifyToken(token); } catch (e) { return { status: e && e.code === 'not_configured' ? 503 : 401, body: { error: e && e.code === 'not_configured' ? 'not_configured' : 'unauthorized' } }; }
@@ -48,6 +48,7 @@ function makeDecisionHandler(deps) {
     try {
       const a = await deps.getAssessment(code);
       if (!a || a.ownerUid !== claims.uid) return { status: 403, body: { error: 'forbidden' } };       // only the company that owns the interview
+      if (decision === 'clear') { await deps.deleteDecision(code, uid); return { status: 200, body: { ok: true, cleared: true } }; }
       const s = await deps.getSession(code, uid);
       if (!s || s.complete !== true) return { status: 409, body: { error: 'not_finished' } };
       const email = checkEmail(s.email);

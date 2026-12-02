@@ -200,6 +200,11 @@ async function saveDecision(code, uid, data) {
   await db.collection('decisions').doc(code + '__' + uid).set(data);
 }
 
+async function deleteDecision(code, uid) {
+  initFirebase();
+  await db.collection('decisions').doc(code + '__' + uid).delete();
+}
+
 // Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
 const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 async function sendEmail(mail) {
@@ -262,4 +267,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

@@ -11,6 +11,7 @@ const handle = makeDecisionHandler({
   getCompany: infra.getCompany,
   getDecision: infra.getDecision,
   saveDecision: infra.saveDecision,
+  deleteDecision: infra.deleteDecision,
   emailReady: infra.emailReady,
   sendEmail: infra.sendEmail
 });

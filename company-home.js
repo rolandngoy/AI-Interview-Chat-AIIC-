@@ -317,6 +317,7 @@
         const items = [];
         if (r.code) items.push({ label: 'Copy code', run: () => copyText(r.code) });
         items.push({ label: 'Open interview', run: () => openReview(r.a) });
+        if (r.s && decisionFor(r.a.code, r.s)) items.push({ label: 'Delete participant', danger: true, run: () => deleteParticipant(r.a, r.email, r.s) });
         if (r.s) items.push({ label: 'Let them retake', danger: true, run: async function () {
           if (!confirm('Delete ' + r.email + '\'s answers so they can take this interview again?')) return;
           try { await A.resetSession(r.a.code, r.s.uid); await refresh(); } catch (err) { alert('Could not reset it. Please try again.'); }
@@ -777,16 +778,48 @@
     const at = Number(d.at) || 0;
     return !started || at >= started ? d : null;
   }
+  // Deletes a participant who has been decided on: they leave the interview (code, answers and decision are removed).
+  // A passed participant is only deleted after the company confirms it already emailed them the next step.
+  async function deleteParticipant(a, email, s, onDone) {
+    const d = decisionFor(a.code, s);
+    if (!d) return;
+    const who = personName(a, email) || (s && s.name) || email;
+    const sure = d.decision === 'pass'
+      ? confirm('Have you already emailed ' + who + ' about the next step?\n\nPress OK if you have. ' + who + ' will then be deleted, along with their answers and code. This cannot be undone.\n\nPress Cancel to keep them for now.')
+      : confirm('Are you sure you want to delete ' + who + '?\n\nTheir answers and code will be removed. This cannot be undone.');
+    if (!sure) return;
+    try {
+      if (a.candidates.indexOf(email) !== -1) {
+        const names = Object.assign({}, a.candidateNames); delete names[email];
+        const data = Object.assign({}, a, { candidates: a.candidates.filter((e) => e !== email), candidateNames: names, updatedAt: Date.now() });
+        await A.update(data);
+        await A.syncCodes(data, user.uid, codes[a.code]);   // removes their code
+      }
+      await A.resetSession(a.code, s.uid);
+      try {   // tidy up the saved decision (it is only ever written by the server)
+        const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+        await fetch('/api/decision', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ code: a.code, uid: s.uid, decision: 'clear' }) });
+      } catch (e) {}
+      delete decisions[a.code + '__' + s.uid];
+      await refresh();
+      if (onDone) onDone();
+    } catch (err) {
+      alert(err && err.code === 'permission-denied' ? 'Could not delete: the database rules do not allow it. (Site owner: publish the latest firestore.rules in the Firebase console.)' : 'Could not delete ' + who + '. Check your connection and try again.');
+    }
+  }
   // Pass and Fail buttons. Fail also emails the candidate (once); Pass only records the decision.
-  function decisionBar(a, s, email, shown) {
+  function decisionBar(a, s, email, shown, onDone) {
     const wrap = el('div', 'co-decide co-pad');
     wrap.appendChild(el('strong', 'co-decide-l', 'Your decision'));
     const pass = el('button', 'btn-pass', 'Pass'), fail = el('button', 'btn-fail', 'Fail');
     pass.type = fail.type = 'button';
+    const del = el('button', 'btn btn-ghost btn-sm co-danger co-decide-del', 'Delete participant'); del.type = 'button';
+    del.addEventListener('click', () => deleteParticipant(a, email, s, onDone));
     const note = el('span', 'co-decide-note'); note.setAttribute('role', 'status');
     const who = shown || email;
     function paint(msg) {
       const d = decisionFor(a.code, s);
+      del.classList.toggle('hidden', !d);   // deleting is offered once a decision has been made
       pass.classList.toggle('is-on', !!d && d.decision === 'pass'); fail.classList.toggle('is-on', !!d && d.decision === 'fail');
       pass.textContent = (d && d.decision === 'pass' ? '✓ ' : '') + 'Pass'; fail.textContent = (d && d.decision === 'fail' ? '✓ ' : '') + 'Fail';
       note.textContent = msg || (!d ? (decisionsErr === 'rules' ? 'Earlier decisions cannot be shown: publish the latest firestore.rules in the Firebase console. ' : '') + 'Pass or fail this candidate. Failing sends them a kind email that you will not be moving forward.'
@@ -817,7 +850,7 @@
     pass.addEventListener('click', () => send('pass'));
     fail.addEventListener('click', () => send('fail'));
     paint();
-    wrap.append(pass, fail, note);
+    wrap.append(pass, fail, del, note);
     return wrap;
   }
 
@@ -840,7 +873,7 @@
     if (myCode) codeLine.append(el('span', 'co-codebadge mono', myCode), copyBtn(myCode));
     else codeLine.appendChild(el('span', 'small co-hint', 'No code yet. Click Edit, then Save, to create one.'));
     d.appendChild(codeLine);
-    if (s && s.complete) d.appendChild(decisionBar(a, s, email, shown));
+    if (s && s.complete) d.appendChild(decisionBar(a, s, email, shown, onReset));
     if (!s) {
       d.appendChild(el('p', 'hist-a hist-summary', 'This candidate has not started yet. Send them their code and ask them to open the Pre-assessment page.'));
     } else {
@@ -895,7 +928,7 @@
     const rank = (e) => { const s = byEmail[e]; return !s ? 0 : s.complete ? 100 + G.POINTS[s.grade || G.overall(s.results)] : 50; };
     emails.sort((x, y) => rank(y) - rank(x));
 
-    emails.forEach((email) => $('rList').appendChild(candidateRow(a, email, byEmail[email], () => openReview(a))));
+    emails.forEach((email) => $('rList').appendChild(candidateRow(a, email, byEmail[email], () => openReview(mine.filter((x) => x.code === a.code)[0] || a))));
     if (!emails.length) $('rList').appendChild(el('p', 'co-empty', 'No candidates yet. Add their emails with Edit.'));
   }
 

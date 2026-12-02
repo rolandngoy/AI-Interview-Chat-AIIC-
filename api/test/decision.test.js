@@ -17,6 +17,7 @@ assert.ok(!D.rejectionMessage({ name: '<img onerror=x>', company: 'A' }).html.in
     getCompany: async () => ({ name: 'Acme Inc' }),
     getDecision: async (c, u) => saved[c + '__' + u] || null,
     saveDecision: async (c, u, d) => { saved[c + '__' + u] = d; },
+    deleteDecision: async (c, u) => { delete saved[c + '__' + u]; },
     emailReady: () => true,
     sendEmail: async (mail) => { sent.push(mail); return true; }
   });
@@ -41,6 +42,12 @@ assert.ok(!D.rejectionMessage({ name: '<img onerror=x>', company: 'A' }).html.in
   await run(null, 'co', fail);
   await run({ getSession: async () => ({ complete: true, email: 'j@x.com', date: 99 }) }, 'co', fail);
   assert.strictEqual(sent.length, 2);
+  // clearing a decision (when a participant is deleted): owner only, works even though the session is gone
+  saved['a1__cuX'] = { decision: 'pass' };
+  r = await run({ getSession: async () => null }, 'co', { code: 'a1', uid: 'cuX', decision: 'clear' });
+  assert.deepStrictEqual([r.status, r.body.cleared, 'a1__cuX' in saved], [200, true, false]);
+  assert.strictEqual((await run(null, 'other', { code: 'a1', uid: 'cuX', decision: 'clear' })).status, 403);
+  assert.strictEqual((await run(null, 'cand', { code: 'a1', uid: 'cuX', decision: 'clear' })).status, 403);
   // access and input checks
   assert.strictEqual((await run(null, 'other', fail)).status, 403);                                     // not the owner
   assert.strictEqual((await run(null, 'cand', fail)).status, 403);
