@@ -91,9 +91,11 @@
             <button type="submit" class="btn btn-accent btn-md" id="ivSubmitAns">OK, continue</button>
           </div>
           <audio id="ivAudio" preload="auto"></audio>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="ivToType">Prefer to type? Type your answer</button>
         </div>
         <div id="ivTyped" class="hidden">
           <p class="mono small iv-words" id="ivTypedNote" role="status"></p>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="ivToVoice">Use my voice instead</button>
           <label for="ivAnswer" class="mono small iv-label">Your answer</label>
           <textarea id="ivAnswer" class="iv-answer" rows="8" placeholder="Type your answer. Aim for 80–200 words."></textarea>
           <div class="iv-row">

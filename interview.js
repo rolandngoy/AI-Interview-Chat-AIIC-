@@ -625,10 +625,14 @@
   function beginAnswering(q) {
     if (typeof q === 'object') { $('ivCode').focus(); return; }
     startTimer(limitFor(index), turn);
-    const voice = voiceAllowed(q) && !!SpeechRec && !micDenied;
+    const fmt = assessment && ['voice', 'text', 'both'].indexOf(assessment.format) >= 0 ? assessment.format : 'voice';
+    const voiceOk = voiceAllowed(q) && !!SpeechRec && !micDenied;
+    const voice = voiceOk && fmt !== 'text';
     $('ivAnswer').value = '';
     usedVoice = false; restarts = 0;
     $('ivForm').classList.remove('hidden');
+    $('ivToType').classList.toggle('hidden', !(voice && fmt === 'both'));
+    $('ivToVoice').classList.add('hidden');
     if (voice) {
       $('ivTyped').classList.add('hidden');
       $('ivVoice').classList.remove('hidden');
@@ -638,9 +642,27 @@
     } else {
       showTyped(!voiceAllowed(q)
         ? 'This is a hands-on question, so please type your answer.'
-        : (!SpeechRec ? 'Voice answers are not supported in this browser, so please type your answer. Chrome, Edge and Safari support voice.' : ''));
+        : (fmt === 'text' ? '' : (!SpeechRec ? 'Voice answers are not supported in this browser, so please type your answer. Chrome, Edge and Safari support voice.' : '')));
+      $('ivToVoice').classList.toggle('hidden', !(fmt === 'both' && voiceOk));
     }
   }
+  // "Voice + text": the candidate chooses, and can switch while answering.
+  $('ivToType').addEventListener('click', function () {
+    stopVoice(); $('ivAnswer').value = '';
+    this.classList.add('hidden');
+    showTyped('');
+    $('ivToVoice').classList.remove('hidden');
+  });
+  $('ivToVoice').addEventListener('click', function () {
+    this.classList.add('hidden');
+    $('ivAnswer').value = ''; usedVoice = false;
+    $('ivTyped').classList.add('hidden');
+    $('ivVoice').classList.remove('hidden');
+    setVoiceState('idle');
+    $('ivMicStatus').textContent = 'Tap the microphone when you are ready to speak.';
+    $('ivToType').classList.remove('hidden');
+    $('ivMic').focus();
+  });
 
   // Shows a question and has its interviewer ask it out loud. `prefix` is a spoken lead-in like "Sure!".
   async function showQuestion(prefix, spoken) {

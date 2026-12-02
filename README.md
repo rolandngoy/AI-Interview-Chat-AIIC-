@@ -181,3 +181,7 @@ How it fits together:
 5. **Firebase → Firestore → Rules:** paste the updated `firestore.rules` and publish.
 
 Test with card `4242 4242 4242 4242`, any future date and any CVC. To go live, turn off test mode in Stripe, finish **Verify your business**, recreate the product and webhook in live mode, and swap the four values for the live ones.
+
+### Interview Settings: answer format
+
+Company Settings → Interview Settings → General → **Interview Format** sets how candidates answer: **Voice only** (the default), **Text only**, or **Voice + text** (the candidate picks per question and can switch). The choice is the company's default in `companies/{uid}.settings.format`, and each interview saves its own `format` when it is created (old interviews count as voice only). Hands-on coding questions are always typed, and with voice only, a candidate whose microphone does not work can still type. The other settings on that page (question count, order, follow-ups, retake, notes and so on) are saved as defaults but not applied yet.

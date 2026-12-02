@@ -694,6 +694,7 @@
       code: editing ? editing.code : A.newId(), ownerUid: user.uid, ownerEmail: (user.email || '').toLowerCase(),
       company: company, title: title, role: role, questions: questions.slice(0, MAX_Q), timeLimits: kept.map((x) => x.t).slice(0, MAX_Q), candidates: emails.good.slice(0, 300), candidateNames: emails.names, dueDate: /^\d{4}-\d{2}-\d{2}$/.test(f.dueDate.value) ? f.dueDate.value : '',
       aiScoring: editing && typeof editing.aiScoring === 'boolean' ? editing.aiScoring : aiScoringDefault(),
+      format: editing && editing.format ? editing.format : formatDefault(),
       createdAt: editing ? editing.createdAt : Date.now(), updatedAt: Date.now()
     };
     $('eSave').disabled = true;
@@ -815,6 +816,22 @@
   /* ---------- company settings ---------- */
   const INDUSTRIES = ['Technology', 'Healthcare', 'Finance & Banking', 'Education', 'Retail & E-commerce', 'Manufacturing', 'Hospitality & Food', 'Legal', 'Construction', 'Transportation & Logistics', 'Media & Entertainment', 'Nonprofit', 'Government', 'Other'];
   const DEFAULT_COLOR = '#4B3BD6';
+  const FMT_NOTE = {
+    voice: 'The AI interviewer asks each question out loud and candidates answer by speaking. Hands-on coding questions are typed, and a candidate whose microphone does not work can type instead.',
+    text: 'Candidates read each question and type their answer. No microphone is needed.',
+    both: 'Candidates choose for each question: speak their answer or type it, and can switch while answering.'
+  };
+  const PV_ANSWER = { voice: 'Tap to answer', text: 'Type your answer…', both: 'Tap to answer or type' };
+  function ivFormat() { const on = document.querySelector('.ca-fmt.is-on'); return on ? on.dataset.fmt : 'voice'; }
+  function setFormat(k) {
+    if (!FMT_NOTE[k]) k = 'voice';
+    document.querySelectorAll('.ca-fmt').forEach((b) => { const on = b.dataset.fmt === k; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on); });
+    $('sFmtNote').textContent = FMT_NOTE[k];
+    $('pvAns').textContent = PV_ANSWER[k];
+    $('pvFmt').className = 'ca-lap-mic' + (k === 'text' ? ' is-text' : '');
+  }
+  document.querySelectorAll('.ca-fmt').forEach((b) => b.addEventListener('click', () => setFormat(b.dataset.fmt)));
+  const formatDefault = () => ['voice', 'text', 'both'].indexOf(settingsOf().format) >= 0 ? settingsOf().format : 'voice';
   const IV = { count: [5, 8, 10, 12, 15, 20] };
   const settingsOf = () => (profile && profile.settings) || {};
   function defTime() { const t = settingsOf().defaultTime; return typeof t === 'number' && TIMES.some((x) => x[0] === t) ? t : 120; }
@@ -859,6 +876,7 @@
       const q = x.split(':'); $('s' + q[0]).checked = typeof st[q[1]] === 'boolean' ? st[q[1]] : q[2] === 'true';
     });
     $('pvCount').textContent = $('sCount').value;
+    setFormat(formatDefault());
     ivTab('general');
     $('sAccount').textContent = (user && (user.email || user.name)) || '';
     const tn = teamOf().length;
@@ -976,7 +994,7 @@
     const next = Object.assign({}, profile, {
       name: name, description: $('sDesc').value.trim().slice(0, 400), website: site, industry: $('sIndustry').value,
       color: hex.toUpperCase(), settings: {
-        defaultTime: parseInt($('sTime').value, 10) || 0, aiScoring: $('sAi').checked, format: 'chat',
+        defaultTime: parseInt($('sTime').value, 10) || 0, aiScoring: $('sAi').checked, format: ivFormat(),
         questionCount: parseInt($('sCount').value, 10) || 10, order: $('sOrder').value === 'random' ? 'random' : 'fixed',
         followups: $('sFollow').checked, retake: $('sRetake').checked, showTime: $('sShowTime').checked, notes: $('sNotes').checked,
         summary: $('sSummary').checked, share: $('sShare').checked, asDefault: $('sDefault').checked

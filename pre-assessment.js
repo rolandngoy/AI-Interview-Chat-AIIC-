@@ -86,7 +86,7 @@
     if (!found) return;
     try {
       sessionStorage.setItem('aiic_assessment', JSON.stringify({
-        code: found.code, title: found.title, role: found.role, company: found.company || '', questions: found.questions, limits: Array.isArray(found.timeLimits) ? found.timeLimits : [], aiScoring: found.aiScoring !== false
+        code: found.code, title: found.title, role: found.role, company: found.company || '', questions: found.questions, limits: Array.isArray(found.timeLimits) ? found.timeLimits : [], aiScoring: found.aiScoring !== false, format: ['voice', 'text', 'both'].indexOf(found.format) >= 0 ? found.format : 'voice'
       }));
       sessionStorage.setItem('aiic_role', found.role);
     } catch (err) { msg.textContent = 'Your browser blocked storage for this site. Allow it and try again.'; return; }
