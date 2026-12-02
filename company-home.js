@@ -827,8 +827,7 @@
     if (!FMT_NOTE[k]) k = 'voice';
     document.querySelectorAll('.ca-fmt').forEach((b) => { const on = b.dataset.fmt === k; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on); });
     $('sFmtNote').textContent = FMT_NOTE[k];
-    $('pvAns').textContent = PV_ANSWER[k];
-    $('pvFmt').className = 'ca-lap-mic' + (k === 'text' ? ' is-text' : '');
+    pvReset();
   }
   document.querySelectorAll('.ca-fmt').forEach((b) => b.addEventListener('click', () => setFormat(b.dataset.fmt)));
   const formatDefault = () => ['voice', 'text', 'both'].indexOf(settingsOf().format) >= 0 ? settingsOf().format : 'voice';
@@ -875,7 +874,6 @@
     ['Follow:followups:true', 'Retake:retake:true', 'ShowTime:showTime:true', 'Notes:notes:false', 'Summary:summary:true', 'Share:share:true', 'Default:asDefault:true'].forEach(function (x) {
       const q = x.split(':'); $('s' + q[0]).checked = typeof st[q[1]] === 'boolean' ? st[q[1]] : q[2] === 'true';
     });
-    $('pvCount').textContent = $('sCount').value;
     setFormat(formatDefault());
     ivTab('general');
     $('sAccount').textContent = (user && (user.email || user.name)) || '';
@@ -945,7 +943,94 @@
     if (!gen) { $('ivSoonTitle').textContent = IV_SOON[which][0]; $('ivSoonText').textContent = IV_SOON[which][1]; }
   }
   document.querySelectorAll('.ca-itab').forEach((b) => b.addEventListener('click', () => ivTab(b.dataset.itab)));
-  $('sCount').addEventListener('change', function () { $('pvCount').textContent = this.value; });
+  ['sCount', 'sTime', 'sOrder'].forEach((id) => $(id).addEventListener('change', () => pvReset()));
+
+  /* ---------- interview preview: a small working demo of what candidates see ---------- */
+  const PV_FOLLOW = 'Thanks. Can you tell me a bit more about how you measured the result?';
+  let pv = { step: -1, qs: [], typing: false, rec: false, done: false, follow: false, left: 0, timer: null, ans: '' };
+  function pvStop() { clearInterval(pv.timer); pv.timer = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
+  function pvReset() { pvStop(); pv = { step: -1, qs: [], typing: false, rec: false, done: false, follow: false, left: 0, timer: null, ans: '' }; pvDraw(); }
+  function pvStart() {
+    const n = parseInt($('sCount').value, 10) || 10;
+    let qs = GENERAL.concat(Object.keys(THEMES).length ? THEMES['General (behavioral)'] : []).filter((q, i, a) => a.indexOf(q) === i);
+    qs = qs.slice(0, Math.max(n, 1));
+    while (qs.length < n) qs = qs.concat(qs).slice(0, n);
+    if ($('sOrder').value === 'random') qs = qs.slice().sort(() => Math.random() - 0.5);
+    pv = { step: 0, qs: qs.slice(0, n), typing: ivFormat() === 'text', rec: false, done: false, follow: false, left: 0, timer: null, ans: '' };
+    pvAsk();
+  }
+  function pvSec() { return parseInt($('sTime').value, 10) || 0; }
+  function pvAsk() {
+    pvStop();
+    pv.rec = false; pv.done = false; pv.follow = false; pv.ans = '';
+    pv.typing = ivFormat() === 'text';
+    const sec = pvSec();
+    pv.left = sec;
+    pvDraw();
+    if (sec) pv.timer = setInterval(function () {
+      if (!$('ivGeneral').offsetParent) { pvReset(); return; }   // left the page: stop
+      pv.left--;
+      const t = $('pvTime'); if (t) t.textContent = 'Time left: ' + Math.floor(pv.left / 60) + ':' + String(Math.max(pv.left, 0) % 60).padStart(2, '0');
+      if (pv.left <= 0) { pvStop(); pvNext(); }
+    }, 1000);
+  }
+  function pvNext() {
+    pvStop();
+    if (pv.step + 1 >= pv.qs.length) { pv.step = pv.qs.length; pvDraw(); return; }
+    pv.step++; pvAsk();
+  }
+  function pvSpeak(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.98;
+    speechSynthesis.speak(u);
+  }
+  function pvDraw() {
+    const box = $('pvScreen');
+    if (!box) return;
+    box.textContent = '';
+    const fmt = ivFormat();
+    const bar = el('div', 'ca-lap-bar', 'AI Interview Chat'); box.appendChild(bar);
+    const body = el('div', 'ca-lap-body'); box.appendChild(body);
+    const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    if (pv.step < 0) {
+      body.appendChild(el('p', 'pv-intro', 'Try the interview as a candidate will see it, using your current settings.'));
+      body.appendChild(btn('pv-btn', '▶ Start preview', pvStart));
+      return;
+    }
+    if (pv.step >= pv.qs.length) {
+      body.appendChild(el('p', 'pv-intro', 'That is the end of the preview. Nothing was recorded or saved.'));
+      body.appendChild(btn('pv-btn', 'Restart preview', pvStart));
+      return;
+    }
+    const head = el('div', 'pv-head');
+    head.appendChild(el('span', 'ca-lap-q', 'Question ' + (pv.step + 1) + ' of ' + pv.qs.length));
+    if (pvSec()) { const t = el('span', 'pv-time', 'Time left: ' + Math.floor(pv.left / 60) + ':' + String(pv.left % 60).padStart(2, '0')); t.id = 'pvTime'; head.appendChild(t); }
+    body.appendChild(head);
+    const q = pv.follow ? PV_FOLLOW : pv.qs[pv.step];
+    const bub = el('div', 'ca-lap-bub', q);
+    if (fmt !== 'text') bub.appendChild(btn('pv-spk', '🔊', function () { pvSpeak(q); })).setAttribute('aria-label', 'Hear the question');
+    body.appendChild(bub);
+    const next = btn('pv-btn', pv.step + 1 >= pv.qs.length ? 'Finish' : 'Next question', pvNext);
+    const useVoice = fmt !== 'text' && !pv.typing;
+    if (useVoice) {
+      const mic = btn('pv-mic' + (pv.rec ? ' is-rec' : ''), pv.rec ? '● Tap when you are done' : (pv.done ? '✓ Answer recorded · tap to redo' : '🎤 Tap to answer'), function () {
+        if (!pv.rec) { pv.rec = true; pv.done = false; } else { pv.rec = false; pv.done = true; }
+        pvDraw();
+      });
+      body.appendChild(mic);
+      if (pv.done) body.appendChild(next);
+      if (fmt === 'both' && !pv.rec) body.appendChild(btn('pv-link', 'Prefer to type?', function () { pv.typing = true; pvDraw(); }));
+    } else {
+      const ta = el('textarea', 'pv-ta'); ta.rows = 2; ta.placeholder = 'Type your answer…'; ta.value = pv.ans;
+      ta.addEventListener('input', function () { pv.ans = ta.value; sub.disabled = !ta.value.trim(); });
+      body.appendChild(ta);
+      const sub = btn('pv-btn', pv.step + 1 >= pv.qs.length ? 'Submit & finish' : 'Submit answer', pvNext);
+      sub.disabled = !pv.ans.trim();
+      body.appendChild(sub);
+      if (fmt === 'both') body.appendChild(btn('pv-link', 'Use my voice instead', function () { pv.typing = false; pvDraw(); }));
+    }
+  }
   $('sSave2').addEventListener('click', () => $('sSave').click());
   function logoChanged() { persist(profile); renderBrand(); paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !profile.logo; }
   $('sLogoChange').addEventListener('click', () => $('sLogoFile').click());
