@@ -93,6 +93,7 @@
       const p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
       const cred = await auth.signInWithPopup(p);
+      if (cred.additionalUserInfo && cred.additionalUserInfo.isNewUser) await AIIC_AUTH.welcome('company');
       await finishLogin();
     });
   });
@@ -105,6 +106,7 @@
     if (pw !== f.confirm.value) { msg.textContent = 'Passwords do not match.'; return; }
     run(async function () {
       await auth.createUserWithEmailAndPassword(f.email.value.trim(), pw);
+      await AIIC_AUTH.welcome('company');
       window.location.href = '/company-home';
     });
   });

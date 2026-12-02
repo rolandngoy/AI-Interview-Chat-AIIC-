@@ -169,6 +169,26 @@ async function postJson(url, kind, json) {
   return res.ok;
 }
 
+// When a Firebase account was created (milliseconds), or 0. Server side only.
+async function userCreatedAt(uid) {
+  initFirebase();
+  const u = await authAdmin.getUser(uid);
+  const t = Date.parse(u.metadata && u.metadata.creationTime);
+  return Number.isFinite(t) ? t : 0;
+}
+
+// Records that the welcome email was sent. Returns false if it had already been.
+async function markWelcomed(uid) {
+  initFirebase();
+  const { FieldValue } = require('firebase-admin/firestore');
+  const ref = db.collection('welcomed').doc(uid);
+  return db.runTransaction(async (t) => {
+    if ((await t.get(ref)).exists) return false;
+    t.set(ref, { at: FieldValue.serverTimestamp() });
+    return true;
+  });
+}
+
 // Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
 const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 async function sendEmail(mail) {
@@ -231,4 +251,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

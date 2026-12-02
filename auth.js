@@ -63,7 +63,17 @@
     return auth ? auth.signOut() : Promise.resolve();
   }
 
-  window.AIIC_AUTH = { ready: ready, configured: configured, auth: auth, signOut: signOut, getUser: getUser, setUser: setUser, suppressRedirect: false };
+  // Asks the server to send the one-time welcome email to a brand-new account. kind: 'practice' | 'company'.
+  // Fire and forget: failures never get in the way, and keepalive lets it finish while the page changes.
+  async function welcome(kind) {
+    try {
+      if (!auth || !auth.currentUser) return;
+      const token = await auth.currentUser.getIdToken(true);
+      fetch('/api/welcome', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ kind: kind }) }).catch(function () {});
+    } catch (e) {}
+  }
+
+  window.AIIC_AUTH = { welcome: welcome, ready: ready, configured: configured, auth: auth, signOut: signOut, getUser: getUser, setUser: setUser, suppressRedirect: false };
 
   /* ---------- login page ---------- */
   function friendly(err) {
@@ -119,7 +129,10 @@
       }
     }
 
-    googleBtn.addEventListener('click', () => run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())));
+    googleBtn.addEventListener('click', () => run(async function () {
+      const cred = await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      if (cred.additionalUserInfo && cred.additionalUserInfo.isNewUser) await welcome('practice');
+    }));
 
     loginForm.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -138,6 +151,7 @@
         const name = first + ' ' + last;
         await cred.user.updateProfile({ displayName: name });
         setUser({ uid: cred.user.uid, name: name, email: cred.user.email, picture: '' });
+        await welcome('practice');
       });
     });
 
