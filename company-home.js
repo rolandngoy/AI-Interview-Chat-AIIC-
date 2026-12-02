@@ -816,22 +816,7 @@
   /* ---------- company settings ---------- */
   const INDUSTRIES = ['Technology', 'Healthcare', 'Finance & Banking', 'Education', 'Retail & E-commerce', 'Manufacturing', 'Hospitality & Food', 'Legal', 'Construction', 'Transportation & Logistics', 'Media & Entertainment', 'Nonprofit', 'Government', 'Other'];
   const DEFAULT_COLOR = '#4B3BD6';
-  const FMT_NOTE = {
-    voice: 'The AI interviewer asks each question out loud and candidates answer by speaking. Hands-on coding questions are typed, and a candidate whose microphone does not work can type instead.',
-    text: 'Candidates read each question and type their answer. No microphone is needed.',
-    both: 'Candidates choose for each question: speak their answer or type it, and can switch while answering.'
-  };
-  const PV_ANSWER = { voice: 'Tap to answer', text: 'Type your answer…', both: 'Tap to answer or type' };
-  function ivFormat() { const on = document.querySelector('.ca-fmt.is-on'); return on ? on.dataset.fmt : 'voice'; }
-  function setFormat(k) {
-    if (!FMT_NOTE[k]) k = 'voice';
-    document.querySelectorAll('.ca-fmt').forEach((b) => { const on = b.dataset.fmt === k; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', on); });
-    $('sFmtNote').textContent = FMT_NOTE[k];
-    pvReset();
-  }
-  document.querySelectorAll('.ca-fmt').forEach((b) => b.addEventListener('click', () => setFormat(b.dataset.fmt)));
   const formatDefault = () => ['voice', 'text', 'both'].indexOf(settingsOf().format) >= 0 ? settingsOf().format : 'voice';
-  const IV = { count: [5, 8, 10, 12, 15, 20] };
   const settingsOf = () => (profile && profile.settings) || {};
   function defTime() { const t = settingsOf().defaultTime; return typeof t === 'number' && TIMES.some((x) => x[0] === t) ? t : 120; }
   function aiScoringDefault() { return settingsOf().aiScoring !== false; }
@@ -861,21 +846,10 @@
     if (!ind.options.length) {
       const none = el('option', null, 'Select an industry'); none.value = ''; ind.appendChild(none);
       INDUSTRIES.forEach((i) => { const o = el('option', null, i); o.value = i; ind.appendChild(o); });
-      TIMES.forEach(function (t) { const o = el('option', null, t[1]); o.value = String(t[0]); $('sTime').appendChild(o); });
     }
     ind.value = p.industry || '';
     const col = p.color && HEX.test(p.color) ? p.color : DEFAULT_COLOR;
     $('sColor').value = col; $('sColorHex').value = col.toUpperCase();
-    $('sTime').value = String(defTime());
-    $('sAi').checked = aiScoringDefault();
-    const st = settingsOf();
-    $('sCount').value = String(IV.count.indexOf(st.questionCount) >= 0 ? st.questionCount : 10);
-    $('sOrder').value = st.order === 'random' ? 'random' : 'fixed';
-    ['Follow:followups:true', 'Retake:retake:true', 'ShowTime:showTime:true', 'Notes:notes:false', 'Summary:summary:true', 'Share:share:true', 'Default:asDefault:true'].forEach(function (x) {
-      const q = x.split(':'); $('s' + q[0]).checked = typeof st[q[1]] === 'boolean' ? st[q[1]] : q[2] === 'true';
-    });
-    setFormat(formatDefault());
-    ivTab('general');
     $('sAccount').textContent = (user && (user.email || user.name)) || '';
     const tn = teamOf().length;
     $('sTeamSum').textContent = tn ? 'You and ' + tn + (tn === 1 ? ' invited teammate' : ' invited teammates') + '. Add or remove members and set their roles.' : 'Just you for now. Add team members and set their roles.';
@@ -888,15 +862,14 @@
   function setStab(which) {
     document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
     const soon = SOON[which];
-    const integ = which === 'integrations', bill = which === 'billing', team = which === 'team', ivw = which === 'interview';
-    $('sGrid').classList.toggle('hidden', !!soon || integ || bill || team || ivw);
-    $('sInterview').classList.toggle('hidden', !ivw);
+    const integ = which === 'integrations', bill = which === 'billing', team = which === 'team';
+    $('sGrid').classList.toggle('hidden', !!soon || integ || bill || team);
     $('sIntegrations').classList.toggle('hidden', !integ);
     $('sBilling').classList.toggle('hidden', !bill);
     $('sTeam').classList.toggle('hidden', !team);
     $('sSoon').classList.toggle('hidden', !soon);
-    $('sSave').classList.toggle('hidden', !!soon || integ || bill || team || ivw);
-    $('sMsg').classList.toggle('hidden', !!soon || integ || bill || team || ivw);
+    $('sSave').classList.toggle('hidden', !!soon || integ || bill || team);
+    $('sMsg').classList.toggle('hidden', !!soon || integ || bill || team);
     if (integ) fillIntegrations();
     if (bill) fillBilling();
     if (team) fillTeam();
@@ -928,110 +901,7 @@
       img.src = url;
     });
   }
-  const say = (t, ok) => { ['sMsg', 'sMsg2'].forEach(function (id) { const m = $(id); m.className = 'ca-msg' + (ok ? ' is-ok' : ''); m.textContent = t; }); };
-  const IV_SOON = {
-    ai: ['AI & Evaluation', 'Fine-tune how answers are scored and how feedback is written. For now, turn AI scoring on or off under Results & Reporting in General.'],
-    cand: ['Candidate Experience', 'Welcome messages, instructions and what candidates see after they finish are coming soon.'],
-    sched: ['Scheduling', 'Interview windows, reminders and expiry rules are coming soon. Due dates can already be set on each interview.'],
-    sec: ['Security', 'Access rules for interview links are coming soon. Team access is managed under Team & Access.']
-  };
-  function ivTab(which) {
-    document.querySelectorAll('.ca-itab').forEach((b) => { const on = b.dataset.itab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
-    const gen = which === 'general';
-    $('ivGeneral').classList.toggle('hidden', !gen);
-    $('ivSoon').classList.toggle('hidden', gen);
-    if (!gen) { $('ivSoonTitle').textContent = IV_SOON[which][0]; $('ivSoonText').textContent = IV_SOON[which][1]; }
-  }
-  document.querySelectorAll('.ca-itab').forEach((b) => b.addEventListener('click', () => ivTab(b.dataset.itab)));
-  ['sCount', 'sTime', 'sOrder'].forEach((id) => $(id).addEventListener('change', () => pvReset()));
-
-  /* ---------- interview preview: a small working demo of what candidates see ---------- */
-  const PV_FOLLOW = 'Thanks. Can you tell me a bit more about how you measured the result?';
-  let pv = { step: -1, qs: [], typing: false, rec: false, done: false, follow: false, left: 0, timer: null, ans: '' };
-  function pvStop() { clearInterval(pv.timer); pv.timer = null; try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
-  function pvReset() { pvStop(); pv = { step: -1, qs: [], typing: false, rec: false, done: false, follow: false, left: 0, timer: null, ans: '' }; pvDraw(); }
-  function pvStart() {
-    const n = parseInt($('sCount').value, 10) || 10;
-    let qs = GENERAL.concat(Object.keys(THEMES).length ? THEMES['General (behavioral)'] : []).filter((q, i, a) => a.indexOf(q) === i);
-    qs = qs.slice(0, Math.max(n, 1));
-    while (qs.length < n) qs = qs.concat(qs).slice(0, n);
-    if ($('sOrder').value === 'random') qs = qs.slice().sort(() => Math.random() - 0.5);
-    pv = { step: 0, qs: qs.slice(0, n), typing: ivFormat() === 'text', rec: false, done: false, follow: false, left: 0, timer: null, ans: '' };
-    pvAsk();
-  }
-  function pvSec() { return parseInt($('sTime').value, 10) || 0; }
-  function pvAsk() {
-    pvStop();
-    pv.rec = false; pv.done = false; pv.follow = false; pv.ans = '';
-    pv.typing = ivFormat() === 'text';
-    const sec = pvSec();
-    pv.left = sec;
-    pvDraw();
-    if (sec) pv.timer = setInterval(function () {
-      if (!$('ivGeneral').offsetParent) { pvReset(); return; }   // left the page: stop
-      pv.left--;
-      const t = $('pvTime'); if (t) t.textContent = 'Time left: ' + Math.floor(pv.left / 60) + ':' + String(Math.max(pv.left, 0) % 60).padStart(2, '0');
-      if (pv.left <= 0) { pvStop(); pvNext(); }
-    }, 1000);
-  }
-  function pvNext() {
-    pvStop();
-    if (pv.step + 1 >= pv.qs.length) { pv.step = pv.qs.length; pvDraw(); return; }
-    pv.step++; pvAsk();
-  }
-  function pvSpeak(text) {
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.98;
-    speechSynthesis.speak(u);
-  }
-  function pvDraw() {
-    const box = $('pvScreen');
-    if (!box) return;
-    box.textContent = '';
-    const fmt = ivFormat();
-    const bar = el('div', 'ca-lap-bar', 'AI Interview Chat'); box.appendChild(bar);
-    const body = el('div', 'ca-lap-body'); box.appendChild(body);
-    const btn = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; };
-    if (pv.step < 0) {
-      body.appendChild(el('p', 'pv-intro', 'Try the interview as a candidate will see it, using your current settings.'));
-      body.appendChild(btn('pv-btn', '▶ Start preview', pvStart));
-      return;
-    }
-    if (pv.step >= pv.qs.length) {
-      body.appendChild(el('p', 'pv-intro', 'That is the end of the preview. Nothing was recorded or saved.'));
-      body.appendChild(btn('pv-btn', 'Restart preview', pvStart));
-      return;
-    }
-    const head = el('div', 'pv-head');
-    head.appendChild(el('span', 'ca-lap-q', 'Question ' + (pv.step + 1) + ' of ' + pv.qs.length));
-    if (pvSec()) { const t = el('span', 'pv-time', 'Time left: ' + Math.floor(pv.left / 60) + ':' + String(pv.left % 60).padStart(2, '0')); t.id = 'pvTime'; head.appendChild(t); }
-    body.appendChild(head);
-    const q = pv.follow ? PV_FOLLOW : pv.qs[pv.step];
-    const bub = el('div', 'ca-lap-bub', q);
-    if (fmt !== 'text') bub.appendChild(btn('pv-spk', '🔊', function () { pvSpeak(q); })).setAttribute('aria-label', 'Hear the question');
-    body.appendChild(bub);
-    const next = btn('pv-btn', pv.step + 1 >= pv.qs.length ? 'Finish' : 'Next question', pvNext);
-    const useVoice = fmt !== 'text' && !pv.typing;
-    if (useVoice) {
-      const mic = btn('pv-mic' + (pv.rec ? ' is-rec' : ''), pv.rec ? '● Tap when you are done' : (pv.done ? '✓ Answer recorded · tap to redo' : '🎤 Tap to answer'), function () {
-        if (!pv.rec) { pv.rec = true; pv.done = false; } else { pv.rec = false; pv.done = true; }
-        pvDraw();
-      });
-      body.appendChild(mic);
-      if (pv.done) body.appendChild(next);
-      if (fmt === 'both' && !pv.rec) body.appendChild(btn('pv-link', 'Prefer to type?', function () { pv.typing = true; pvDraw(); }));
-    } else {
-      const ta = el('textarea', 'pv-ta'); ta.rows = 2; ta.placeholder = 'Type your answer…'; ta.value = pv.ans;
-      ta.addEventListener('input', function () { pv.ans = ta.value; sub.disabled = !ta.value.trim(); });
-      body.appendChild(ta);
-      const sub = btn('pv-btn', pv.step + 1 >= pv.qs.length ? 'Submit & finish' : 'Submit answer', pvNext);
-      sub.disabled = !pv.ans.trim();
-      body.appendChild(sub);
-      if (fmt === 'both') body.appendChild(btn('pv-link', 'Use my voice instead', function () { pv.typing = false; pvDraw(); }));
-    }
-  }
-  $('sSave2').addEventListener('click', () => $('sSave').click());
+  const say = (t, ok) => { const m = $('sMsg'); m.className = 'ca-msg' + (ok ? ' is-ok' : ''); m.textContent = t; };
   function logoChanged() { persist(profile); renderBrand(); paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !profile.logo; }
   $('sLogoChange').addEventListener('click', () => $('sLogoFile').click());
   $('sLogoFile').addEventListener('change', async function () {
@@ -1078,12 +948,7 @@
     const renamed = !profile || profile.name !== name;
     const next = Object.assign({}, profile, {
       name: name, description: $('sDesc').value.trim().slice(0, 400), website: site, industry: $('sIndustry').value,
-      color: hex.toUpperCase(), settings: {
-        defaultTime: parseInt($('sTime').value, 10) || 0, aiScoring: $('sAi').checked, format: ivFormat(),
-        questionCount: parseInt($('sCount').value, 10) || 10, order: $('sOrder').value === 'random' ? 'random' : 'fixed',
-        followups: $('sFollow').checked, retake: $('sRetake').checked, showTime: $('sShowTime').checked, notes: $('sNotes').checked,
-        summary: $('sSummary').checked, share: $('sShare').checked, asDefault: $('sDefault').checked
-      }
+      color: hex.toUpperCase(), settings: settingsOf()
     });
     if (renamed && next.logoSource !== 'upload') { delete next.logo; delete next.logoSource; delete next.logoTried; }
     profile = next;
