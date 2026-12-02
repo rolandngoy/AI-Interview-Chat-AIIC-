@@ -93,6 +93,14 @@
     return snap.docs.map((d) => d.data()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   }
 
+  // The company's pass/fail decisions (written by the server only): { '<code>__<candidate uid>': {...} }.
+  async function listDecisions(uid) {
+    const snap = await db().collection('decisions').where('ownerUid', '==', uid).get();
+    const out = {};
+    snap.docs.forEach((d) => { out[d.id] = d.data(); });
+    return out;
+  }
+
   // Assessments have a random internal id (never shown). Candidates log in with their own personal code instead.
   const newId = () => col().doc().id;
   const create = (data) => col().doc(data.code).set(data);
@@ -186,6 +194,6 @@
   window.AIIC_ASSESS = {
     CODE_RE: CODE_RE, normCode: normCode, normEmail: normEmail, parseEmails: parseEmails, parseParticipants: parseParticipants, cleanName: cleanName, randomCode: randomCode, newId: newId, listCodes: listCodes, syncCodes: syncCodes,
     isCompanyUser: isCompanyUser, loadCompany: loadCompany, saveCompany: saveCompany, findLogo: findLogo, getCompany: getCompany, listMine: listMine, create: create, update: update, remove: remove,
-    sessionsFor: sessionsFor, resetSession: resetSession, open: open, saveSession: saveSession
+    sessionsFor: sessionsFor, listDecisions: listDecisions, resetSession: resetSession, open: open, saveSession: saveSession
   };
 })();

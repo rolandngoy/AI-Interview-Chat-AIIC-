@@ -30,6 +30,11 @@ service cloud.firestore {
     }
     // The company's Pro plan (Stripe subscription status). Written only by the server's Stripe webhook,
     // so a company can read its plan but can never make itself Pro.
+    // A company's pass/fail decision on a candidate. Written only by the server (/api/decision); the owning company can read them.
+    match /decisions/{id} {
+      allow read: if signedIn() && resource.data.ownerUid == request.auth.uid;
+    }
+
     match /billing/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
     }

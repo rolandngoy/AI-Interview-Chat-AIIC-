@@ -5,7 +5,7 @@
   "description": "AI interviewer API for AI Interview Chat (Azure Static Web Apps managed functions)",
   "main": "src/functions/*.js",
   "scripts": {
-    "test": "node test/lib.test.js && node test/feedback.test.js && node test/admin.test.js && node test/candidate.test.js && node test/logo.test.js && node test/notify.test.js && node test/calendar.test.js && node test/billing.test.js && node test/teaminvite.test.js && node test/welcome.test.js"
+    "test": "node test/lib.test.js && node test/feedback.test.js && node test/admin.test.js && node test/candidate.test.js && node test/logo.test.js && node test/notify.test.js && node test/calendar.test.js && node test/billing.test.js && node test/teaminvite.test.js && node test/welcome.test.js && node test/decision.test.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

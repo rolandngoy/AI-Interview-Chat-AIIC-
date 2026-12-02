@@ -104,6 +104,7 @@
   const avg = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
   /* ---------- data: people, per interview ---------- */
+  let decisions = {};        // '<interview code>__<candidate uid>' -> the company's pass/fail decision
   let sessionsByCode = {};   // assessment id -> that interview's candidate sessions
   async function loadSessions() {
     const out = {};
@@ -111,6 +112,7 @@
       try { out[a.code] = await A.sessionsFor(a.code); } catch (e) { out[a.code] = []; }
     }));
     sessionsByCode = out;
+    try { decisions = await A.listDecisions(user.uid); } catch (e) { decisions = {}; }
   }
 
   const codeFor = (a, email) => (codes[a.code] || {})[email] || '';
@@ -301,6 +303,8 @@
       const c2 = el('td', null, r.a.title);
       const c3 = el('td'); c3.appendChild(r.code ? el('span', 'ca-code', r.code) : el('span', 'ca-date', '—'));
       const c4 = el('td'); c4.appendChild(el('span', 'ca-status is-' + st, STATE_LABEL[st]));
+      const dec = st === 'done' ? decisionFor(r.a.code, r.s) : null;
+      if (dec) c4.appendChild(el('span', 'ca-decided is-' + dec.decision, dec.decision === 'pass' ? 'Passed' : 'Failed'));
       const sc = r.s ? scoreOf(r.s) : null;
       const c5 = el('td'); c5.appendChild(el('span', 'ca-score', st === 'done' && sc != null ? sc + '%' : '—'));
       const c6 = el('td'); const when = st === 'done' ? fmtDateTime(doneAt(r.s)).split('\n') : null;
@@ -754,6 +758,54 @@
   }
 
   // One candidate's row: status, grade, AI summary and every answer. s is their session, or null if they have not started.
+  // The company's decision for this candidate's current attempt, or null (a retake starts fresh).
+  function decisionFor(code, s) {
+    const d = s && s.uid ? decisions[code + '__' + s.uid] : null;
+    return d && d.sessionDate === (typeof s.date === 'number' ? s.date : 0) ? d : null;
+  }
+  // Pass and Fail buttons. Fail also emails the candidate (once); Pass only records the decision.
+  function decisionBar(a, s, email, shown) {
+    const wrap = el('div', 'co-decide co-pad');
+    wrap.appendChild(el('strong', 'co-decide-l', 'Your decision'));
+    const pass = el('button', 'btn-pass', 'Pass'), fail = el('button', 'btn-fail', 'Fail');
+    pass.type = fail.type = 'button';
+    const note = el('span', 'co-decide-note'); note.setAttribute('role', 'status');
+    const who = shown || email;
+    function paint(msg) {
+      const d = decisionFor(a.code, s);
+      pass.classList.toggle('is-on', !!d && d.decision === 'pass'); fail.classList.toggle('is-on', !!d && d.decision === 'fail');
+      pass.textContent = (d && d.decision === 'pass' ? '✓ ' : '') + 'Pass'; fail.textContent = (d && d.decision === 'fail' ? '✓ ' : '') + 'Fail';
+      note.textContent = msg || (!d ? 'Pass or fail this candidate. Failing sends them a kind email that you will not be moving forward.'
+        : d.decision === 'pass' ? 'Marked as passed. Nothing was sent, so you can email them the next step yourself.'
+        : 'Marked as failed' + (d.emailedAt ? '. An email was sent to ' + email + '.' : '. The email has not been sent yet. Click Fail to try again.'));
+    }
+    async function send(decision) {
+      const cur = decisionFor(a.code, s);
+      if (decision === 'fail') {
+        if (cur && cur.decision === 'fail' && cur.emailedAt) { paint(); return; }   // already failed and emailed
+        if (!confirm('Mark ' + who + ' as failed?\n\nAn email will be sent to ' + email + ' to tell them you will not be moving forward with their application.')) return;
+      }
+      pass.disabled = fail.disabled = true;
+      note.textContent = decision === 'fail' ? 'Saving and sending the email…' : 'Saving…';
+      try {
+        const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+        const res = await fetch('/api/decision', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ code: a.code, uid: s.uid, decision: decision }) });
+        let body = {}; try { body = await res.json(); } catch (e) {}
+        if (!res.ok) { paint(res.status === 429 ? 'Too many decisions today. Try again tomorrow.' : 'Could not save the decision. Check your connection and try again.'); return; }
+        decisions[a.code + '__' + s.uid] = { decision: decision, sessionDate: typeof s.date === 'number' ? s.date : 0, emailedAt: body.emailed ? (Date.now() || 1) : 0, email: email };
+        if (decision === 'fail' && body.emailError === 'not_configured') paint('Marked as failed, but the email was not sent: email is not set up on the server yet. (Site owner: see Email in the README.)');
+        else if (decision === 'fail' && body.emailError) paint('Marked as failed, but the email could not be sent. Click Fail to try again.');
+        else paint();
+      } catch (e) { paint('Could not reach the server. Check your connection and try again.'); }
+      finally { pass.disabled = fail.disabled = false; }
+    }
+    pass.addEventListener('click', () => send('pass'));
+    fail.addEventListener('click', () => send('fail'));
+    paint();
+    wrap.append(pass, fail, note);
+    return wrap;
+  }
+
   function candidateRow(a, email, s, onReset) {
     const d = el('details', 'hist-item');
     const sum = el('summary');
@@ -773,6 +825,7 @@
     if (myCode) codeLine.append(el('span', 'co-codebadge mono', myCode), copyBtn(myCode));
     else codeLine.appendChild(el('span', 'small co-hint', 'No code yet. Click Edit, then Save, to create one.'));
     d.appendChild(codeLine);
+    if (s && s.complete) d.appendChild(decisionBar(a, s, email, shown));
     if (!s) {
       d.appendChild(el('p', 'hist-a hist-summary', 'This candidate has not started yet. Send them their code and ask them to open the Pre-assessment page.'));
     } else {
