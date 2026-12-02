@@ -815,6 +815,7 @@
   /* ---------- company settings ---------- */
   const INDUSTRIES = ['Technology', 'Healthcare', 'Finance & Banking', 'Education', 'Retail & E-commerce', 'Manufacturing', 'Hospitality & Food', 'Legal', 'Construction', 'Transportation & Logistics', 'Media & Entertainment', 'Nonprofit', 'Government', 'Other'];
   const DEFAULT_COLOR = '#4B3BD6';
+  const IV = { count: [5, 8, 10, 12, 15, 20] };
   const settingsOf = () => (profile && profile.settings) || {};
   function defTime() { const t = settingsOf().defaultTime; return typeof t === 'number' && TIMES.some((x) => x[0] === t) ? t : 120; }
   function aiScoringDefault() { return settingsOf().aiScoring !== false; }
@@ -851,6 +852,14 @@
     $('sColor').value = col; $('sColorHex').value = col.toUpperCase();
     $('sTime').value = String(defTime());
     $('sAi').checked = aiScoringDefault();
+    const st = settingsOf();
+    $('sCount').value = String(IV.count.indexOf(st.questionCount) >= 0 ? st.questionCount : 10);
+    $('sOrder').value = st.order === 'random' ? 'random' : 'fixed';
+    ['Follow:followups:true', 'Retake:retake:true', 'ShowTime:showTime:true', 'Notes:notes:false', 'Summary:summary:true', 'Share:share:true', 'Default:asDefault:true'].forEach(function (x) {
+      const q = x.split(':'); $('s' + q[0]).checked = typeof st[q[1]] === 'boolean' ? st[q[1]] : q[2] === 'true';
+    });
+    $('pvCount').textContent = $('sCount').value;
+    ivTab('general');
     $('sAccount').textContent = (user && (user.email || user.name)) || '';
     const tn = teamOf().length;
     $('sTeamSum').textContent = tn ? 'You and ' + tn + (tn === 1 ? ' invited teammate' : ' invited teammates') + '. Add or remove members and set their roles.' : 'Just you for now. Add team members and set their roles.';
@@ -863,19 +872,19 @@
   function setStab(which) {
     document.querySelectorAll('.ca-stab').forEach((b) => { const on = b.dataset.stab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
     const soon = SOON[which];
-    const integ = which === 'integrations', bill = which === 'billing', team = which === 'team';
-    $('sGrid').classList.toggle('hidden', !!soon || integ || bill || team);
+    const integ = which === 'integrations', bill = which === 'billing', team = which === 'team', ivw = which === 'interview';
+    $('sGrid').classList.toggle('hidden', !!soon || integ || bill || team || ivw);
+    $('sInterview').classList.toggle('hidden', !ivw);
     $('sIntegrations').classList.toggle('hidden', !integ);
     $('sBilling').classList.toggle('hidden', !bill);
     $('sTeam').classList.toggle('hidden', !team);
     $('sSoon').classList.toggle('hidden', !soon);
-    $('sSave').classList.toggle('hidden', !!soon || integ || bill || team);
-    $('sMsg').classList.toggle('hidden', !!soon || integ || bill || team);
+    $('sSave').classList.toggle('hidden', !!soon || integ || bill || team || ivw);
+    $('sMsg').classList.toggle('hidden', !!soon || integ || bill || team || ivw);
     if (integ) fillIntegrations();
     if (bill) fillBilling();
     if (team) fillTeam();
     if (soon) { $('sSoonTitle').textContent = soon[0]; $('sSoonText').textContent = soon[1]; }
-    else if (which === 'interview') $('sInterviewCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   document.querySelectorAll('.ca-stab').forEach((b) => b.addEventListener('click', () => setStab(b.dataset.stab)));
 
@@ -903,7 +912,23 @@
       img.src = url;
     });
   }
-  const say = (t, ok) => { const m = $('sMsg'); m.className = 'ca-msg' + (ok ? ' is-ok' : ''); m.textContent = t; };
+  const say = (t, ok) => { ['sMsg', 'sMsg2'].forEach(function (id) { const m = $(id); m.className = 'ca-msg' + (ok ? ' is-ok' : ''); m.textContent = t; }); };
+  const IV_SOON = {
+    ai: ['AI & Evaluation', 'Fine-tune how answers are scored and how feedback is written. For now, turn AI scoring on or off under Results & Reporting in General.'],
+    cand: ['Candidate Experience', 'Welcome messages, instructions and what candidates see after they finish are coming soon.'],
+    sched: ['Scheduling', 'Interview windows, reminders and expiry rules are coming soon. Due dates can already be set on each interview.'],
+    sec: ['Security', 'Access rules for interview links are coming soon. Team access is managed under Team & Access.']
+  };
+  function ivTab(which) {
+    document.querySelectorAll('.ca-itab').forEach((b) => { const on = b.dataset.itab === which; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
+    const gen = which === 'general';
+    $('ivGeneral').classList.toggle('hidden', !gen);
+    $('ivSoon').classList.toggle('hidden', gen);
+    if (!gen) { $('ivSoonTitle').textContent = IV_SOON[which][0]; $('ivSoonText').textContent = IV_SOON[which][1]; }
+  }
+  document.querySelectorAll('.ca-itab').forEach((b) => b.addEventListener('click', () => ivTab(b.dataset.itab)));
+  $('sCount').addEventListener('change', function () { $('pvCount').textContent = this.value; });
+  $('sSave2').addEventListener('click', () => $('sSave').click());
   function logoChanged() { persist(profile); renderBrand(); paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false); $('sLogoRemove').disabled = !profile.logo; }
   $('sLogoChange').addEventListener('click', () => $('sLogoFile').click());
   $('sLogoFile').addEventListener('change', async function () {
@@ -950,7 +975,12 @@
     const renamed = !profile || profile.name !== name;
     const next = Object.assign({}, profile, {
       name: name, description: $('sDesc').value.trim().slice(0, 400), website: site, industry: $('sIndustry').value,
-      color: hex.toUpperCase(), settings: { defaultTime: parseInt($('sTime').value, 10) || 0, aiScoring: $('sAi').checked }
+      color: hex.toUpperCase(), settings: {
+        defaultTime: parseInt($('sTime').value, 10) || 0, aiScoring: $('sAi').checked, format: 'chat',
+        questionCount: parseInt($('sCount').value, 10) || 10, order: $('sOrder').value === 'random' ? 'random' : 'fixed',
+        followups: $('sFollow').checked, retake: $('sRetake').checked, showTime: $('sShowTime').checked, notes: $('sNotes').checked,
+        summary: $('sSummary').checked, share: $('sShare').checked, asDefault: $('sDefault').checked
+      }
     });
     if (renamed && next.logoSource !== 'upload') { delete next.logo; delete next.logoSource; delete next.logoTried; }
     profile = next;

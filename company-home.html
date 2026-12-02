@@ -163,18 +163,6 @@
           </div>
 
           <div class="ca-set-col">
-            <section class="ca-card" id="sInterviewCard">
-              <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6"/></svg>Interview Settings</h2>
-              <p class="ca-sub">Set default options for new interviews.</p>
-              <div class="ca-srow"><div><strong>Default time per question</strong><span>Used when you create a new interview. You can still change it for each one.</span></div>
-                <select id="sTime" class="ca-input ca-srow-sel" aria-label="Default time per question"></select></div>
-              <div class="ca-srow"><div><strong>Enable AI Scoring &amp; Feedback</strong><span>Candidates get AI grades, feedback and a summary. Turn off to use automatic scores only. Applies to interviews you save from now on.</span></div>
-                <label class="ca-switch"><input type="checkbox" id="sAi" aria-label="Enable AI scoring and feedback"><i></i></label></div>
-              <div class="ca-srow is-soon"><div><strong>Use AI Interviewer <em>Soon</em></strong><span>Let the AI interviewer ask follow-ups in company interviews.</span></div>
-                <label class="ca-switch"><input type="checkbox" disabled aria-label="Use AI interviewer (coming soon)"><i></i></label></div>
-              <div class="ca-srow is-soon"><div><strong>Share Results with Team <em>Soon</em></strong><span>Allow team members to view interview results.</span></div>
-                <label class="ca-switch"><input type="checkbox" disabled aria-label="Share results with team (coming soon)"><i></i></label></div>
-            </section>
             <section class="ca-card">
               <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security &amp; Access</h2>
               <p class="ca-sub">Manage account security and company access.</p>
@@ -187,6 +175,88 @@
             </section>
           </div>
         </div>
+
+        <section id="sInterview" class="hidden">
+          <div class="ca-iv-head">
+            <div class="ca-set-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6"/></svg></div>
+            <div><h2 class="ca-h1">Interview Settings</h2><p class="ca-sub">Customize how your interviews are created, delivered, and evaluated.</p></div>
+          </div>
+          <div class="ca-itabs" role="tablist" aria-label="Interview settings sections">
+            <button type="button" role="tab" class="ca-itab is-active" data-itab="general"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>General</button>
+            <button type="button" role="tab" class="ca-itab" data-itab="ai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg>AI &amp; Evaluation</button>
+            <button type="button" role="tab" class="ca-itab" data-itab="cand"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c2 .6 3.3 2.4 3.6 5.2"/></svg>Candidate Experience</button>
+            <button type="button" role="tab" class="ca-itab" data-itab="sched"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Scheduling</button>
+            <button type="button" role="tab" class="ca-itab" data-itab="sec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Security</button>
+          </div>
+
+          <div class="ca-iv-grid" id="ivGeneral">
+            <div class="ca-iv-main">
+              <section class="ca-card ca-iv-card">
+                <div class="ca-iv-top"><span class="ca-iv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><div><h3>Interview Format</h3><p>Choose how candidates complete the interview.</p></div></div>
+                <div class="ca-fmts" role="radiogroup" aria-label="Interview format">
+                  <button type="button" class="ca-fmt is-on" role="radio" aria-checked="true" data-fmt="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-5 4v-4H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9h8M8 12h5"/></svg><b>AI Chat (Text)</b><i class="ca-fmt-ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></button>
+                  <button type="button" class="ca-fmt is-soon" role="radio" aria-checked="false" data-fmt="video" disabled title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><b>Video + AI</b><i class="ca-fmt-ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></button>
+                  <button type="button" class="ca-fmt is-soon" role="radio" aria-checked="false" data-fmt="audio" disabled title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>Audio + AI</b><i class="ca-fmt-ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></button>
+                  <button type="button" class="ca-fmt is-soon" role="radio" aria-checked="false" data-fmt="text" disabled title="Coming soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg><b>Text Only</b><i class="ca-fmt-ck"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i></button>
+                </div>
+              </section>
+
+              <section class="ca-card ca-iv-card">
+                <div class="ca-iv-top"><span class="ca-iv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></span><div><h3>Interview Flow</h3><p>Set the structure and rules for your interviews.</p></div></div>
+                <div class="ca-iv-flow">
+                  <label class="ca-field"><span>Time per question</span><select id="sTime" class="ca-input"></select></label>
+                  <label class="ca-field"><span>Number of Questions</span><select id="sCount" class="ca-input"><option value="5">5 questions</option><option value="8">8 questions</option><option value="10">10 questions</option><option value="12">12 questions</option><option value="15">15 questions</option><option value="20">20 questions</option></select></label>
+                  <label class="ca-field"><span>Question Order</span><select id="sOrder" class="ca-input"><option value="fixed">Fixed order</option><option value="random">Random order</option></select></label>
+                  <div class="ca-field"><span>Allow Follow-up Questions <small class="ca-info" title="The AI interviewer can ask a short follow-up after an answer.">i</small></span>
+                    <label class="ca-switch ca-switch-pad"><input type="checkbox" id="sFollow" aria-label="Allow follow-up questions"><i></i></label></div>
+                </div>
+                <p class="ca-iv-note">Number of questions, question order and follow-ups are saved as your defaults and will apply once they are supported. <em>Soon</em></p>
+              </section>
+
+              <section class="ca-card ca-iv-card">
+                <div class="ca-iv-top"><span class="ca-iv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 5l2 2 3-3"/></svg></span><div><h3>Candidate Options</h3><p>Control what candidates can do during the interview.</p></div></div>
+                <div class="ca-ivts">
+                  <label class="ca-ivt"><span class="ca-switch"><input type="checkbox" id="sRetake" aria-label="Allow retake (1 time)"><i></i></span><span>Allow retake (1 time) <em>Soon</em></span></label>
+                  <label class="ca-ivt"><span class="ca-switch"><input type="checkbox" id="sShowTime" aria-label="Show time remaining"><i></i></span><span>Show time remaining <em>Soon</em></span></label>
+                  <label class="ca-ivt"><span class="ca-switch"><input type="checkbox" id="sNotes" aria-label="Allow notes"><i></i></span><span>Allow notes <em>Soon</em></span></label>
+                </div>
+              </section>
+
+              <section class="ca-card ca-iv-card">
+                <div class="ca-iv-top"><span class="ca-iv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><div><h3>Results &amp; Reporting</h3><p>Choose how responses are evaluated and shared.</p></div></div>
+                <div class="ca-ivts">
+                  <label class="ca-ivt"><span class="ca-switch"><input type="checkbox" id="sAi" aria-label="AI evaluation &amp; scoring"><i></i></span><span>AI evaluation &amp; scoring</span></label>
+                  <label class="ca-ivt"><span class="ca-switch"><input type="checkbox" id="sSummary" aria-label="Generate summary &amp; feedback"><i></i></span><span>Generate summary &amp; feedback <em>Soon</em></span></label>
+                  <label class="ca-ivt"><span class="ca-switch"><input type="checkbox" id="sShare" aria-label="Share results with hiring team"><i></i></span><span>Share results with hiring team <em>Soon</em></span></label>
+                </div>
+              </section>
+            </div>
+
+            <aside class="ca-iv-side">
+              <section class="ca-card ca-iv-card">
+                <div class="ca-iv-top"><span class="ca-iv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg></span><div><h3>Interview Preview</h3><p>See what candidates will experience.</p></div></div>
+                <div class="ca-iv-prev" aria-hidden="true">
+                  <div class="ca-lap"><div class="ca-lap-scr">
+                    <div class="ca-lap-bar">AI Interview Chat</div>
+                    <div class="ca-lap-body"><span class="ca-lap-q">Question 1 of <b id="pvCount">10</b></span><div class="ca-lap-bub">Tell us about a project you're proud of and your role in it.</div><div class="ca-lap-dots"><i></i><i></i><i></i></div></div>
+                    <div class="ca-lap-in"><span>Type your answer…</span><b>&gt;</b></div>
+                  </div><div class="ca-lap-base"></div></div>
+                </div>
+              </section>
+              <section class="ca-card ca-iv-card">
+                <div class="ca-iv-top"><span class="ca-iv-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span><div><h3>Default Settings</h3><p>Apply these settings to all new interviews.</p></div></div>
+                <div class="ca-iv-def"><strong>Set as default</strong><label class="ca-switch"><input type="checkbox" id="sDefault" aria-label="Set as default"><i></i></label></div>
+                <p class="ca-msg" id="sMsg2" role="status"></p>
+                <button type="button" class="btn btn-teal btn-md ca-iv-save" id="sSave2">Save Settings</button>
+              </section>
+            </aside>
+          </div>
+
+          <section class="ca-card ca-soon hidden" id="ivSoon">
+            <h2 class="ca-h2" id="ivSoonTitle">Coming soon</h2>
+            <p class="ca-sub" id="ivSoonText"></p>
+          </section>
+        </section>
 
         <section id="sIntegrations" class="hidden">
           <div class="ca-int-grid">
