@@ -21,8 +21,9 @@ function rejectionMessage(m) {
     'Thank you again for your interest in ' + company + '. We wish you every success in your search, and all the best in whatever comes next.'
   ];
   const sign = 'Warm regards,\nThe ' + company + ' hiring team';
-  const foot = 'This email was sent on behalf of ' + company + ' through AI Interview Chat.';
+  const foot = 'This email was sent by ' + company + '.';
   return {
+    from: company,
     subject: oneLine('Your application' + forRole + ' at ' + company).slice(0, 150),
     text: hi + '\n\n' + paras.join('\n\n') + '\n\n' + sign + '\n\n--\n' + foot,
     html: '<div style="font-family:Arial,Helvetica,sans-serif;color:#1D1F3A;max-width:560px;line-height:1.65">' +
@@ -64,7 +65,7 @@ function makeDecisionHandler(deps) {
           const names = a.candidateNames && typeof a.candidateNames === 'object' ? a.candidateNames : {};
           const co = a.ownerUid ? await deps.getCompany(a.ownerUid) : null;
           const m = rejectionMessage({ name: clip(names[email] || s.name, 80), role: clip(a.role, 80), company: clip(a.company, 120) || clip(co && co.name, 80) });
-          const mail = { to: email, subject: m.subject, text: m.text, html: m.html };
+          const mail = { to: email, subject: m.subject, text: m.text, html: m.html, fromName: m.from };   // shows as sent by the company
           const reply = checkEmail(a.ownerEmail) || checkEmail(claims.email);
           if (reply) mail.replyTo = reply;
           let ok = false;

@@ -27,6 +27,15 @@ function checkEmail(v) {
   return EMAIL_RE.test(v) ? v : '';
 }
 
+// The From header for an email: the configured sending address (EMAIL_FROM) shown under another display name,
+// for example a company's name. Characters that could break the header are removed.
+function fromHeader(configured, name) {
+  const m = /<([^<>\s]+)>/.exec(configured || '');
+  const addr = m ? m[1] : String(configured || '').trim();
+  const clean = String(name || '').replace(/[\u0000-\u001f<>"\\,;:@]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return clean && addr ? '"' + clean + '" <' + addr + '>' : configured;
+}
+
 // kind: 'slack' | 'webhook'. Returns the URL if it may be used, else ''.
 function checkUrl(url, kind) {
   url = clip(url, 500);
@@ -167,4 +176,4 @@ function makeNotifyHandler(deps) {
   };
 }
 
-module.exports = { isPrivateIp, checkUrl, checkEmail, emailMessage, validate, slackMessage, webhookPayload, makeNotifyHandler, SLACK_RE };
+module.exports = { isPrivateIp, checkUrl, checkEmail, fromHeader, emailMessage, validate, slackMessage, webhookPayload, makeNotifyHandler, SLACK_RE };

@@ -58,6 +58,10 @@ assert.strictEqual(N.webhookPayload({ test: true }).event, 'test');
   assert.strictEqual((await run({ consumeUsage: async () => false }, 'co', { mode: 'test', target: 'webhook', url: 'https://hooks.zapier.com/x' })).status, 429);
   assert.strictEqual((await run(null, 'co', { mode: 'test', target: 'webhook', url: 'http://10.0.0.1/x' })).status, 400);
   // email
+  assert.strictEqual(N.fromHeader('AI Interview Chat <notifications@aiinterviewchat.dev>', 'Acme Inc'), '"Acme Inc" <notifications@aiinterviewchat.dev>');
+  assert.strictEqual(N.fromHeader('notifications@x.com', 'Acme'), '"Acme" <notifications@x.com>');
+  assert.strictEqual(N.fromHeader('AI Interview Chat <n@x.com>', 'Evil\r\nBcc: a@b.com <x@y.com>"'), '"Evil Bcc a b.com x y.com" <n@x.com>');
+  assert.strictEqual(N.fromHeader('AI Interview Chat <n@x.com>', ''), 'AI Interview Chat <n@x.com>');
   assert.ok(N.checkEmail('Boss@Acme.com') === 'boss@acme.com' && !N.checkEmail('a@b') && !N.checkEmail('a b@c.com') && !N.checkEmail('x@y.com,z@w.com') && !N.checkEmail('<a@b.com>'));
   const em = N.emailMessage({ name: 'Jordan <b>Miles</b>', email: 'j@x.com', title: 'Screening\r\nBcc: x@y.com', role: 'Nurse', grade: 'B', answered: 6, assessmentId: 'a1' });
   assert.ok(!/[\r\n]/.test(em.subject) && em.html.includes('&lt;b&gt;') && !em.html.includes('<b>Miles') && em.html.includes('/company-home#review/a1'));

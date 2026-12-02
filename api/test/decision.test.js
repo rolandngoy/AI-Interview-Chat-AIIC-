@@ -26,6 +26,8 @@ assert.ok(!D.rejectionMessage({ name: '<img onerror=x>', company: 'A' }).html.in
 
   let r = await run(null, 'co', fail);
   assert.deepStrictEqual([r.status, r.body.emailSent, sent.length, sent[0].to, sent[0].replyTo], [200, true, 1, 'j@x.com', 'boss@acme.com']);
+  assert.strictEqual(sent[0].fromName, 'Acme');                                                         // shown as sent by the company
+  assert.ok(!/AI Interview Chat/.test(sent[0].text + sent[0].html) && /sent by Acme\./.test(sent[0].text));
   assert.ok(sent[0].text.includes('Hi Jordan') && sent[0].text.includes('Nurse') && saved['a1__cu1'].emailedAt === 1000 && saved['a1__cu1'].decision === 'fail');
   r = await run(null, 'co', fail);                                                                      // failing again never emails twice
   assert.deepStrictEqual([r.body.emailSent, sent.length], [false, 1]);
