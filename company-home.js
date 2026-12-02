@@ -1182,6 +1182,7 @@
         more.addEventListener('click', function (e) {
           e.stopPropagation();
           const items = Object.keys(ROLES).filter((k) => k !== m.role).map((k) => ({ label: 'Make ' + ROLES[k].name, run: () => { saveTeam({ team: teamOf().map((x) => x.email === m.email ? Object.assign({}, x, { role: k }) : x) }); renderTeam(); } }));
+          items.push({ label: 'Resend invite', run: () => emailInvite(m.email, m.name) });
           items.push({ label: 'Remove', danger: true, run: () => { if (confirm('Remove ' + (m.name || m.email) + ' from the team?')) { saveTeam({ team: teamOf().filter((x) => x.email !== m.email) }); renderTeam(); } } });
           popMenu(more, row, items);
         });
@@ -1206,8 +1207,21 @@
     }
     const acc = (profile && profile.access) || {};
     $('tDomOn').checked = !!acc.domainOn; $('tDom').value = acc.domain || ''; $('tDomRow').classList.toggle('hidden', !acc.domainOn);
-    $('tDomMsg').textContent = ''; $('tInvite').classList.add('hidden'); $('tSearch').value = '';
+    $('tInvMsg').textContent = ''; $('tDomMsg').textContent = ''; $('tInvite').classList.add('hidden'); $('tSearch').value = '';
     renderTeam();
+  }
+  // Emails the teammate their invitation, which names the role they were given.
+  async function emailInvite(email, name) {
+    const say = (t, ok) => { const p = $('tInvMsg'); p.className = 'ca-msg' + (ok ? ' is-ok' : ''); p.textContent = t; };
+    say('Sending the invitation to ' + email + '…', true);
+    try {
+      const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+      const res = await fetch('/api/team-invite', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ email: email }) });
+      if (res.ok) say('Invitation emailed to ' + (name || email) + '.', true);
+      else if (res.status === 503) say('Saved, but the email was not sent: email sending is not set up on the server yet. (Site owner: see Email in the README.)', false);
+      else if (res.status === 429) say('Too many invitation emails today. Try again tomorrow.', false);
+      else say('Saved, but the invitation email could not be sent. Use "Resend invite" in the ⋯ menu to try again.', false);
+    } catch (e) { say('Saved, but the invitation email could not be sent. Check your connection and use "Resend invite".', false); }
   }
   const cleanDomain = (v) => { v = String(v || '').trim().toLowerCase().replace(/^@/, ''); return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v) ? v : ''; };
   $('tSearch').addEventListener('input', renderTeam);
@@ -1233,6 +1247,7 @@
       await saveTeam({ team: teamOf().concat([{ name: name, email: email, role: role, invitedAt: Date.now() }]) });
       $('tName').value = ''; $('tEmail').value = ''; $('tInvite').classList.add('hidden');
       renderTeam();
+      emailInvite(email, name);
     } finally { $('tInviteGo').disabled = false; }
   });
   async function saveAccess() {

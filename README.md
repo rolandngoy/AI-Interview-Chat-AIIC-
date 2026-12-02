@@ -193,3 +193,5 @@ Sending needs an email provider. The code uses [Resend](https://resend.com) (fre
    - `RESEND_API_KEY` = the key
    - `EMAIL_FROM` = `AI Interview Chat <notifications@aiinterviewchat.dev>` (an address on the verified domain)
 4. Save. Until both are set, no emails are sent and the test button says email is not set up.
+
+**Team invitations:** adding someone under Team & Access → **+ Invite Member** also emails them (same Resend setup as above) through `/api/team-invite`. The email names their role and what it allows, and replies go to the admin. The server only mails addresses that are on the company's saved team, and a candidate login cannot call it (25 a day per company). **Resend invite** is in each member's ⋯ menu. Note: teammates can only be recorded for now. They cannot yet sign in to the company's workspace, so the email just tells them to create an account.
