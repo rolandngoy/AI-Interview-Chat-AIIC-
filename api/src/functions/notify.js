@@ -1,4 +1,4 @@
-// POST /api/integration-notify — company integrations (Slack and a custom webhook).
+// POST /api/integration-notify — company integrations (email, Slack and a custom webhook).
 //   { mode: 'completed', code }          a candidate reports that they finished; the server notifies their company
 //   { mode: 'test', target, url, ats }   a company sends itself a test message
 const { app } = require('@azure/functions');
@@ -12,7 +12,9 @@ const handle = makeNotifyHandler({
   getSession: infra.getSession,
   markNotified: infra.markNotified,
   getCompany: infra.getCompany,
-  post: infra.postJson
+  post: infra.postJson,
+  emailReady: infra.emailReady,
+  sendEmail: infra.sendEmail
 });
 
 app.http('integrationNotify', {

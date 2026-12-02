@@ -169,6 +169,19 @@ async function postJson(url, kind, json) {
   return res.ok;
 }
 
+// Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
+const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+async function sendEmail(mail) {
+  if (!emailReady()) return false;
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + process.env.RESEND_API_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from: process.env.EMAIL_FROM, to: [mail.to], subject: mail.subject, text: mail.text, html: mail.html }),
+    signal: AbortSignal.timeout(10000)
+  });
+  return res.ok;
+}
+
 // A Firebase custom token for a pre-assessment candidate (signed locally with the service account key).
 async function createCandidateToken(uid, claims) {
   initFirebase();
@@ -218,4 +231,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

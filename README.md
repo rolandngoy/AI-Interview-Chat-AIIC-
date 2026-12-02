@@ -181,3 +181,15 @@ How it fits together:
 5. **Firebase → Firestore → Rules:** paste the updated `firestore.rules` and publish.
 
 Test with card `4242 4242 4242 4242`, any future date and any CVC. To go live, turn off test mode in Stripe, finish **Verify your business**, recreate the product and webhook in live mode, and swap the four values for the live ones.
+
+### Email notifications (a company gets an email when a candidate finishes)
+
+On by default for every company, sent to the account's email (they can change the address or switch it off on Integrations → Email). It uses the same trigger as Slack and the webhook (`/api/integration-notify`, once per finished interview), so it only runs after the candidate's final answer. Settings live in `companies/{uid}.integrations` (`emailTo`, `emailOff`). The email names the candidate and interview, shows the overall grade and links to `/company-home#review/<interview>`. **Send test email** only ever sends to the address the company has saved (5 a day).
+
+Sending needs an email provider. The code uses [Resend](https://resend.com) (free for 3,000 emails a month):
+1. Create a Resend account → **Domains** → add your domain (for example `aiinterviewchat.dev`) and add the DNS records it shows (SPF and DKIM) at your domain host. Wait until it says Verified.
+2. **API Keys** → create a key with "Sending access".
+3. Azure → your Static Web App → **Environment variables**, add:
+   - `RESEND_API_KEY` = the key
+   - `EMAIL_FROM` = `AI Interview Chat <notifications@aiinterviewchat.dev>` (an address on the verified domain)
+4. Save. Until both are set, no emails are sent and the test button says email is not set up.

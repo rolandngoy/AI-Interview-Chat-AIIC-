@@ -3,6 +3,7 @@
 // Kept free of Azure/Firebase so it can be tested directly.
 const SLACK_RE = /^https:\/\/hooks\.slack\.com\/services\/[A-Za-z0-9_\/-]{10,200}$/;
 const SITE = 'https://aiinterviewchat.dev';
+const EMAIL_RE = /^[^\s@<>",;:\\]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
 
 const clip = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 
@@ -18,6 +19,12 @@ function isPrivateIp(ip) {
   if (p.length !== 4 || p.some((n) => !(n >= 0 && n <= 255))) return true;
   return p[0] === 10 || p[0] === 127 || p[0] === 0 || (p[0] === 169 && p[1] === 254) || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
     (p[0] === 192 && p[1] === 168) || (p[0] === 100 && p[1] >= 64 && p[1] <= 127) || p[0] >= 224;
+}
+
+// An email address that may be used, else ''.
+function checkEmail(v) {
+  v = clip(v, 120).toLowerCase();
+  return EMAIL_RE.test(v) ? v : '';
 }
 
 // kind: 'slack' | 'webhook'. Returns the URL if it may be used, else ''.
@@ -39,6 +46,7 @@ function validate(body) {
     return code ? { mode: 'completed', code: code } : null;
   }
   if (body.mode === 'test') {
+    if (body.target === 'email') return { mode: 'test', target: 'email' };   // goes to the address the company saved
     const target = body.target === 'slack' ? 'slack' : body.target === 'webhook' ? 'webhook' : '';
     const url = target ? checkUrl(body.url, target) : '';
     return url ? { mode: 'test', target: target, url: url, ats: clip(body.ats, 30) } : null;
@@ -53,6 +61,32 @@ function slackMessage(info) {
     ? ':white_check_mark: AI Interview Chat is connected to this channel. You will get a message here when a candidate finishes an interview.'
     : ':white_check_mark: *' + info.name + '* finished *' + info.title + '*' + (info.role ? ' (' + info.role + ')' : '') +
       ' — overall grade *' + (info.grade || 'n/a') + '*, ' + plural(info.answered, 'answer') + '.\n<' + SITE + '/company-home|Open the results>' };
+}
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const oneLine = (s) => String(s == null ? '' : s).replace(/[\r\n]+/g, ' ').trim();
+
+// The email a company gets when a candidate finishes: { subject, text, html }.
+function emailMessage(info) {
+  if (info.test) {
+    return {
+      subject: 'AI Interview Chat: email notifications are on',
+      text: 'This is a test. You will get an email like this each time a candidate finishes one of your interviews.\n\n' + SITE + '/company-home',
+      html: '<p>This is a test. You will get an email like this each time a candidate finishes one of your interviews.</p><p><a href="' + SITE + '/company-home">Open your dashboard</a></p>'
+    };
+  }
+  const who = oneLine(info.name), title = oneLine(info.title), role = oneLine(info.role);
+  const grade = info.grade || 'n/a', link = SITE + '/company-home#review/' + encodeURIComponent(info.assessmentId || '');
+  const rows = [['Candidate', who + (info.email && info.email !== who ? ' (' + info.email + ')' : '')], ['Interview', title + (role ? ' · ' + role : '')], ['Overall grade', grade], ['Answers', String(info.answered)]];
+  return {
+    subject: oneLine(who + ' finished ' + title + ' (grade ' + grade + ')').slice(0, 150),
+    text: who + ' finished the interview "' + title + '".\n\n' + rows.map((r) => r[0] + ': ' + r[1]).join('\n') + '\n\nSee the answers and feedback: ' + link + '\n\nYou get this email because email notifications are on in Integrations. You can turn them off there.',
+    html: '<div style="font-family:Arial,Helvetica,sans-serif;color:#1D1F3A;max-width:520px">' +
+      '<h2 style="margin:0 0 12px">' + esc(who) + ' finished an interview</h2>' +
+      '<table style="border-collapse:collapse;width:100%">' + rows.map((r) => '<tr><td style="padding:6px 12px 6px 0;color:#6D7390">' + esc(r[0]) + '</td><td style="padding:6px 0"><strong>' + esc(r[1]) + '</strong></td></tr>').join('') + '</table>' +
+      '<p style="margin:20px 0"><a href="' + esc(link) + '" style="background:#4B3BD6;color:#FFFFFF;text-decoration:none;padding:11px 18px;border-radius:999px;font-weight:bold">See the answers and feedback</a></p>' +
+      '<p style="color:#6D7390;font-size:12px">You get this email because email notifications are on in Integrations. You can turn them off there.</p></div>'
+  };
 }
 
 function webhookPayload(info) {
@@ -72,6 +106,7 @@ function webhookPayload(info) {
  *   getAssessment(id), getSession(id, uid), markNotified(id, uid) -> Promise<boolean> (false if it was already sent)
  *   getCompany(uid) -> { integrations: {slackWebhook, webhookUrl, ats} } | null
  *   post(url, kind, json) -> Promise<boolean>
+ *   emailReady() -> boolean, sendEmail({ to, subject, text, html }) -> Promise<boolean>
  */
 function makeNotifyHandler(deps) {
   const day = () => new Date().toISOString().slice(0, 10);
@@ -82,6 +117,15 @@ function makeNotifyHandler(deps) {
     try { claims = await deps.verifyToken(token); } catch (e) { return { status: e && e.code === 'not_configured' ? 503 : 401, body: { error: e && e.code === 'not_configured' ? 'not_configured' : 'unauthorized' } }; }
     if (!claims || !claims.uid) return { status: 401, body: { error: 'unauthorized' } };
     try {
+      if (v.mode === 'test' && v.target === 'email') {
+        if (!deps.emailReady || !deps.emailReady()) return { status: 503, body: { error: 'not_configured' } };
+        if (!(await deps.consumeUsage(claims.uid, day(), 5, 'emailtest'))) return { status: 429, body: { error: 'limit' } };
+        const co = await deps.getCompany(claims.uid);
+        const to = checkEmail(co && co.integrations && co.integrations.emailTo);
+        if (!to) return { status: 400, body: { error: 'no_address' } };
+        const m = emailMessage({ test: true });
+        return (await deps.sendEmail({ to: to, subject: m.subject, text: m.text, html: m.html })) ? { status: 200, body: { ok: true } } : { status: 502, body: { error: 'delivery_failed' } };
+      }
       if (v.mode === 'test') {
         if (!(await deps.consumeUsage(claims.uid, day(), 20, 'notifytest'))) return { status: 429, body: { error: 'limit' } };
         const info = { test: true, ats: v.ats };
@@ -97,7 +141,8 @@ function makeNotifyHandler(deps) {
       const company = a.ownerUid ? await deps.getCompany(a.ownerUid) : null;
       const cfg = (company && company.integrations) || {};
       const slack = checkUrl(cfg.slackWebhook, 'slack'), hook = checkUrl(cfg.webhookUrl, 'webhook');
-      if (!slack && !hook) return { status: 200, body: { sent: false } };
+      const mailTo = !cfg.emailOff && deps.emailReady && deps.emailReady() ? (checkEmail(cfg.emailTo) || checkEmail(a.ownerEmail)) : '';
+      if (!slack && !hook && !mailTo) return { status: 200, body: { sent: false } };
       if (!(await deps.markNotified(v.code, claims.uid))) return { status: 200, body: { sent: false } };
       const email = String(claims.candEmail).toLowerCase();
       const names = a.candidateNames && typeof a.candidateNames === 'object' ? a.candidateNames : {};
@@ -109,6 +154,11 @@ function makeNotifyHandler(deps) {
       const sent = [];
       if (slack) sent.push(deps.post(slack, 'slack', slackMessage(info)).catch(() => false));
       if (hook) sent.push(deps.post(hook, 'webhook', webhookPayload(info)).catch(() => false));
+      if (mailTo) {
+        const m = emailMessage(info);
+        const mail = { to: mailTo, subject: m.subject, text: m.text, html: m.html };
+        sent.push(deps.sendEmail(mail).then((ok) => ok || deps.sendEmail(mail)).catch(() => false));   // one retry
+      }
       const res = await Promise.all(sent);
       return { status: 200, body: { sent: res.some(Boolean) } };
     } catch (e) {
@@ -117,4 +167,4 @@ function makeNotifyHandler(deps) {
   };
 }
 
-module.exports = { isPrivateIp, checkUrl, validate, slackMessage, webhookPayload, makeNotifyHandler, SLACK_RE };
+module.exports = { isPrivateIp, checkUrl, checkEmail, emailMessage, validate, slackMessage, webhookPayload, makeNotifyHandler, SLACK_RE };

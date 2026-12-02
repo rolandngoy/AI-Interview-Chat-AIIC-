@@ -1364,6 +1364,11 @@
     const on = (id, yes) => { const p = $(id); p.textContent = yes ? 'Connected' : 'Not connected'; p.classList.toggle('is-on', yes); };
     on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook); if ($('iCalPill')) on('iCalPill', !!cfg.calendarToken);
     $('iHookOff').classList.toggle('hidden', !cfg.webhookUrl); $('iSlackOff').classList.toggle('hidden', !cfg.slackWebhook);
+    const mailOn = !cfg.emailOff, acct = ((user && user.email) || '').toLowerCase();
+    $('iEmailPill').textContent = mailOn ? 'On' : 'Off'; $('iEmailPill').classList.toggle('is-on', mailOn);
+    $('iEmailOn').checked = mailOn;
+    $('iEmailTo').value = cfg.emailTo || acct; $('iEmailTo').placeholder = acct || 'you@yourcompany.com';
+    $('iEmailNote').textContent = 'Sent to ' + (cfg.emailTo || acct || 'your account email') + '.';
     $('iHookUrl').value = cfg.webhookUrl || ''; $('iSlackUrl').value = cfg.slackWebhook || '';
     $('iAtsChips').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.more ? (!!cfg.ats && !ATS_LIST.some((x) => x[0] === cfg.ats)) : c.dataset.ats === cfg.ats));
     $('iAtsMoreList').querySelectorAll('.ca-chip').forEach((c) => c.classList.toggle('is-picked', c.dataset.ats === cfg.ats));
@@ -1499,6 +1504,34 @@
     if (!ok) { iSay(msgId, kind === 'slack' ? 'Paste the Slack webhook URL (https://hooks.slack.com/services/…).' : 'Enter a public https:// webhook address.', false); $(id).focus(); return ''; }
     return v;
   }
+  const MAIL_RE = /^[^\s@<>",;:\\]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/;
+  async function saveEmail() {
+    const to = $('iEmailTo').value.trim().toLowerCase(), acct = ((user && user.email) || '').toLowerCase();
+    if (!MAIL_RE.test(to)) { iSay('iEmailMsg', 'Enter a valid email address.', false); $('iEmailTo').focus(); return false; }
+    await saveIntegrations({ emailTo: to === acct ? '' : to, emailOff: !$('iEmailOn').checked });
+    paintIntegrations();
+    return true;
+  }
+  $('iEmailSave').addEventListener('click', async function () {
+    if (!(await saveEmail())) return;
+    iSay('iEmailMsg', $('iEmailOn').checked ? 'Saved. You will get an email when a candidate finishes an interview.' : 'Saved. Email notifications are off.', true);
+  });
+  $('iEmailOn').addEventListener('change', async function () { if (await saveEmail()) iSay('iEmailMsg', this.checked ? 'Email notifications are on.' : 'Email notifications are off.', true); else this.checked = !this.checked; });
+  $('iEmailTest').addEventListener('click', async function () {
+    if (!(await saveEmail())) return;
+    this.disabled = true; iSay('iEmailMsg', 'Sending a test email…', true);
+    try {
+      const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+      // The test goes to the address that was just saved. A saved address of "" means the account email, so save it explicitly first.
+      if (!intOf().emailTo) await saveIntegrations({ emailTo: $('iEmailTo').value.trim().toLowerCase() });
+      const res = await fetch('/api/integration-notify', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ mode: 'test', target: 'email' }) });
+      if (res.ok) iSay('iEmailMsg', 'Test email sent to ' + $('iEmailTo').value.trim() + '. Check your inbox (and spam).', true);
+      else if (res.status === 503) iSay('iEmailMsg', 'Email sending is not set up on the server yet. (Site owner: add RESEND_API_KEY and EMAIL_FROM in Azure, see the README.)', false);
+      else if (res.status === 429) iSay('iEmailMsg', 'Too many test emails today. Try again tomorrow.', false);
+      else iSay('iEmailMsg', 'The test email could not be sent. Check the address and try again.', false);
+    } catch (e) { iSay('iEmailMsg', 'Could not reach the server. Check your connection.', false); }
+    finally { this.disabled = false; }
+  });
   $('iSlackSave').addEventListener('click', async function () {
     const v = hookUrl('iSlackUrl', 'slack', 'iSlackMsg'); if (!v) return;
     await saveIntegrations({ slackWebhook: v }); paintIntegrations();

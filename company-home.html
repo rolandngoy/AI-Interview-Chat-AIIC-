@@ -231,6 +231,26 @@
                 </div>
               </div>
 
+              <div class="ca-int" id="iEmail">
+                <div class="ca-int-head">
+                  <span class="ca-int-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span>
+                  <div class="ca-int-t"><strong>Email</strong><span>Get an email every time a candidate finishes an interview.</span></div>
+                  <span class="ca-pill" id="iEmailPill">On</span>
+                  <button type="button" class="ca-chev" data-toggle="iEmailBody" aria-expanded="false" aria-label="Show email settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+                </div>
+                <div class="ca-int-body hidden" id="iEmailBody">
+                  <p class="ca-sub">Each email names the candidate and the interview, shows the overall grade, and links straight to their answers and feedback.</p>
+                  <div class="ca-srow"><div><strong>Email me when a candidate finishes</strong><span id="iEmailNote"></span></div>
+                    <label class="ca-switch"><input type="checkbox" id="iEmailOn" aria-label="Email me when a candidate finishes"><i></i></label></div>
+                  <label class="ca-field"><span>Send to</span><input id="iEmailTo" class="ca-input" type="email" maxlength="120" autocomplete="off" placeholder="you@yourcompany.com"></label>
+                  <div class="ca-int-btns">
+                    <button type="button" class="btn btn-teal btn-sm" id="iEmailSave">Save</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="iEmailTest">Send test email</button>
+                  </div>
+                  <p class="ca-msg" id="iEmailMsg" role="status"></p>
+                </div>
+              </div>
+
               <div class="ca-int" id="iSlack">
                 <div class="ca-int-head">
                   <span class="ca-int-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15a2 2 0 1 1-2-2h2zM6 15a2 2 0 0 1 4 0v5a2 2 0 0 1-4 0zM9 5a2 2 0 1 1 2-2v2zM9 6a2 2 0 0 1 0 4H4a2 2 0 0 1 0-4zM19 9a2 2 0 1 1 2 2h-2zM18 9a2 2 0 0 1-4 0V4a2 2 0 0 1 4 0zM15 19a2 2 0 1 1-2 2v-2zM15 18a2 2 0 0 1 0-4h5a2 2 0 0 1 0 4z"/></svg></span>

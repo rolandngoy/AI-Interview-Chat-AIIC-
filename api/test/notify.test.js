@@ -57,5 +57,33 @@ assert.strictEqual(N.webhookPayload({ test: true }).event, 'test');
   assert.strictEqual((await run({ post: async () => false }, 'co', { mode: 'test', target: 'webhook', url: 'https://hooks.zapier.com/x' })).status, 502);
   assert.strictEqual((await run({ consumeUsage: async () => false }, 'co', { mode: 'test', target: 'webhook', url: 'https://hooks.zapier.com/x' })).status, 429);
   assert.strictEqual((await run(null, 'co', { mode: 'test', target: 'webhook', url: 'http://10.0.0.1/x' })).status, 400);
+  // email
+  assert.ok(N.checkEmail('Boss@Acme.com') === 'boss@acme.com' && !N.checkEmail('a@b') && !N.checkEmail('a b@c.com') && !N.checkEmail('x@y.com,z@w.com') && !N.checkEmail('<a@b.com>'));
+  const em = N.emailMessage({ name: 'Jordan <b>Miles</b>', email: 'j@x.com', title: 'Screening\r\nBcc: x@y.com', role: 'Nurse', grade: 'B', answered: 6, assessmentId: 'a1' });
+  assert.ok(!/[\r\n]/.test(em.subject) && em.html.includes('&lt;b&gt;') && !em.html.includes('<b>Miles') && em.html.includes('/company-home#review/a1'));
+  const mails = [];
+  const mailDeps = { emailReady: () => true, sendEmail: async (m) => { mails.push(m); return true; } };
+  const noHooks = { getCompany: async () => ({}), getAssessment: async () => ({ ownerUid: 'owner1', ownerEmail: 'Boss@Acme.com', title: 'Screening', role: 'Nurse', candidateNames: {} }) };
+  r = await run(Object.assign({}, mailDeps, noHooks), 'cand', { mode: 'completed', code: 'a1' });
+  assert.deepStrictEqual([r.body.sent, mails.length, mails[0].to], [true, 1, 'boss@acme.com']);       // defaults to the account email, even with no Slack or webhook
+  mails.length = 0;
+  await run(Object.assign({}, mailDeps, noHooks, { getCompany: async () => ({ integrations: { emailTo: 'hr@acme.com' } }) }), 'cand', { mode: 'completed', code: 'a1' });
+  assert.strictEqual(mails[0].to, 'hr@acme.com');                                                        // the saved address wins
+  mails.length = 0;
+  r = await run(Object.assign({}, mailDeps, noHooks, { getCompany: async () => ({ integrations: { emailOff: true } }) }), 'cand', { mode: 'completed', code: 'a1' });
+  assert.deepStrictEqual([r.body.sent, mails.length], [false, 0]);                                       // switched off
+  r = await run(Object.assign({}, noHooks), 'cand', { mode: 'completed', code: 'a1' });
+  assert.strictEqual(r.body.sent, false);                                                                // provider not set up
+  let tries = 0;
+  r = await run(Object.assign({}, noHooks, { emailReady: () => true, sendEmail: async () => (++tries > 1) }), 'cand', { mode: 'completed', code: 'a1' });
+  assert.deepStrictEqual([r.body.sent, tries], [true, 2]);                                               // one retry
+  assert.strictEqual((await run(Object.assign({}, mailDeps, noHooks, { markNotified: async () => false }), 'cand', { mode: 'completed', code: 'a1' })).body.sent, false);
+  // email test goes only to the saved address
+  mails.length = 0;
+  r = await run(Object.assign({}, mailDeps, { getCompany: async () => ({ integrations: { emailTo: 'hr@acme.com' } }) }), 'co', { mode: 'test', target: 'email', to: 'victim@x.com' });
+  assert.deepStrictEqual([r.status, mails.length, mails[0].to], [200, 1, 'hr@acme.com']);
+  assert.strictEqual((await run(mailDeps, 'co', { mode: 'test', target: 'email' })).status, 400);        // nothing saved
+  assert.strictEqual((await run({ emailReady: () => false }, 'co', { mode: 'test', target: 'email' })).status, 503);
+  assert.strictEqual((await run(Object.assign({}, mailDeps, { consumeUsage: async () => false }), 'co', { mode: 'test', target: 'email' })).status, 429);
   console.log('notify tests passed');
 })();
