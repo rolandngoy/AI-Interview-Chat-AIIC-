@@ -769,7 +769,13 @@
   // The company's decision for this candidate's current attempt, or null (a retake starts fresh).
   function decisionFor(code, s) {
     const d = s && s.uid ? decisions[code + '__' + s.uid] : null;
-    return d && d.sessionDate === (typeof s.date === 'number' ? s.date : 0) ? d : null;
+    if (!d) return null;
+    // It belongs to this attempt if it names the attempt, or if it was made after the attempt started.
+    // A retake starts a new attempt later than the old decision, so the old decision no longer shows.
+    const started = Number(s.date) || 0;
+    if (d.sessionDate != null && Number(d.sessionDate) === started) return d;
+    const at = Number(d.at) || 0;
+    return !started || at >= started ? d : null;
   }
   // Pass and Fail buttons. Fail also emails the candidate (once); Pass only records the decision.
   function decisionBar(a, s, email, shown) {
