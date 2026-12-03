@@ -232,4 +232,4 @@ Everything on the Pro list only works for a company with an active Pro subscript
 | Custom branding (logo, color) | **Page only**: Free companies keep their name, but the logo and color controls are locked and the default look is shown. |
 | Advanced AI feedback (strengths, areas to improve, per-answer feedback) | **Page only**: Free sees grades and the short summary; the detailed feedback shows an upgrade note. |
 
-"Page only" rows are enforced in the browser, because those actions write straight to Firestore, so a technical user could get around them. Making them unbreakable would mean moving interview creation and saving through the server. Export results (PDF, CSV) is on the Pro list but has not been built yet.
+"Page only" rows are enforced in the browser, because those actions write straight to Firestore, so a technical user could get around them. Making them unbreakable would mean moving interview creation and saving through the server.
