@@ -31,6 +31,12 @@ assert.strictEqual(validateLogin(null), null);
   await mk({ getAssessment: async () => ({ candidates: ['ann@x.com'], candidateNames: { 'ann@x.com': 'Ann Lee' } }) })({ email: 'ann@x.com', code: 'ANN-0001' }, 'k');
   assert.strictEqual(tokens[0][1].candName, 'Ann Lee');
   r = await mk()({ email: 'bob@x.com', code: 'BOB-0002' }, 'k'); assert.strictEqual(r.status, 200); // stored emails are matched case-insensitively
+  // The company's plan limits how many candidates can start each month
+  let slotArgs;
+  r = await mk({ claimSlot: async (owner, id, uid) => { slotArgs = [owner, id, /^cand_/.test(uid)]; return false; }, getAssessment: async () => ({ ownerUid: 'own1', candidates: ['ann@x.com'] }) })({ email: 'ann@x.com', code: 'ANN-0001' }, 'k');
+  assert.deepStrictEqual([r.status, r.body.error, slotArgs], [403, 'company_limit', ['own1', 'asmt1', true]]);
+  r = await mk({ claimSlot: async () => true, getAssessment: async () => ({ ownerUid: 'own1', candidates: ['ann@x.com'] }) })({ email: 'ann@x.com', code: 'ANN-0001' }, 'k');
+  assert.strictEqual(r.status, 200);
   // Each candidate's code works only with their own email.
   const swapped = await mk()({ email: 'ann@x.com', code: 'BOB-0002' }, 'k');
   const notInvited = await mk()({ email: 'eve@x.com', code: 'ANN-0001' }, 'k');

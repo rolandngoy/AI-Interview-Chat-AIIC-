@@ -26,6 +26,8 @@ assert.ok(!ics.includes('k@x.com'));
   assert.strictEqual((await mk()('b'.repeat(32))).status, 404);                 // unknown token
   const ok = await mk()('a'.repeat(32));
   assert.ok(ok.status === 200 && ok.text.includes('BEGIN:VEVENT'));
+  assert.strictEqual((await mk({ isPro: async () => false })('a'.repeat(32))).status, 402);                      // Pro only
+  assert.strictEqual((await mk({ isPro: async () => true })('a'.repeat(32))).status, 200);
   assert.strictEqual((await mk({ loadAssessments: async () => { throw new Error('x'); } })('a'.repeat(32))).status, 502);
   assert.strictEqual((await mk({ findCompany: async () => { throw Object.assign(new Error('x'), { code: 'not_configured' }); } })('a'.repeat(32))).status, 503);
   console.log('calendar tests passed');

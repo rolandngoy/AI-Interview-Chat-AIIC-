@@ -43,6 +43,7 @@ function makeTeamInviteHandler(deps) {
     try { claims = await deps.verifyToken(token); } catch (e) { return { status: e && e.code === 'not_configured' ? 503 : 401, body: { error: e && e.code === 'not_configured' ? 'not_configured' : 'unauthorized' } }; }
     if (!claims || !claims.uid) return { status: 401, body: { error: 'unauthorized' } };
     if (claims.candCode || claims.candEmail) return { status: 403, body: { error: 'forbidden' } };     // pre-assessment candidates cannot invite
+    if (deps.isPro && !(await deps.isPro(claims.uid))) return { status: 402, body: { error: 'pro_required' } };   // team members are a Pro feature
     if (!deps.emailReady()) return { status: 503, body: { error: 'not_configured' } };
     try {
       if (!(await deps.consumeUsage(claims.uid, day(), 25, 'teaminvite'))) return { status: 429, body: { error: 'limit' } };

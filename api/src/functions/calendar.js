@@ -4,7 +4,7 @@ const { app } = require('@azure/functions');
 const { makeCalendarHandler } = require('../calendar');
 const infra = require('../infra');
 
-const handle = makeCalendarHandler({ findCompany: infra.findCompanyByCalendarToken, loadAssessments: infra.loadAssessmentsForCalendar });
+const handle = makeCalendarHandler({ findCompany: infra.findCompanyByCalendarToken, loadAssessments: infra.loadAssessmentsForCalendar, isPro: infra.isProUid });
 
 app.http('calendarFeed', {
   methods: ['GET'],

@@ -75,6 +75,7 @@ function makeCalendarHandler(deps) {
     try {
       const c = await deps.findCompany(token);
       if (!c || !c.uid) return { status: 404, text: 'Not found' };
+      if (deps.isPro && !(await deps.isPro(c.uid))) return { status: 402, text: 'The calendar is a Pro feature.' };
       const list = await deps.loadAssessments(c.uid);
       return { status: 200, text: buildIcs(buildEvents(list), deps.now ? deps.now() : Date.now()) };
     } catch (e) {

@@ -85,6 +85,12 @@
             </select>
           </label>
         </div>
+        <section id="anLock" class="ca-card ca-lock hidden">
+          <div class="ca-lock-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+          <h2 class="ca-h2">Advanced analytics &amp; reports is a Pro feature</h2>
+          <p class="ca-sub">Upgrade to Pro to see activity charts, candidate outcomes, performance by role and your top candidates. The Free plan includes your dashboard and each candidate's results.</p>
+          <button type="button" class="btn btn-teal btn-md" id="anUpgrade">Upgrade to Pro</button>
+        </section>
         <div class="ca-an-stats" id="anStats"></div>
         <div class="ca-an-row1">
           <section class="ca-card">
@@ -144,6 +150,7 @@
             <section class="ca-card">
               <h2 class="ca-h2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.3 1.3-2.2-.7-1 0-2.3 1.3-2.3H17a4 4 0 0 0 4-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="16" cy="8.5" r="1"/></svg>Branding</h2>
               <p class="ca-sub">Customize your company's look. The color is used across this dashboard.</p>
+              <p class="ca-brand-note hidden" id="sBrandNote"><strong>Custom branding is a Pro feature.</strong> Upgrade to Pro to add your logo and choose your color. <button type="button" class="btn btn-teal btn-sm" id="sBrandUp">Upgrade to Pro</button></p>
               <div class="ca-twocol ca-set-row">
                 <div class="ca-field"><span>Primary Color</span>
                   <span class="ca-color"><input type="color" id="sColor" aria-label="Primary color"><input id="sColorHex" class="ca-input" maxlength="7" aria-label="Color code" autocomplete="off" spellcheck="false"></span>
@@ -308,7 +315,7 @@
                   <p class="ca-msg" id="bMsg" role="status"></p>
                 </section>
               </div>
-              <p class="ca-an-note" id="bNote">Payments are handled securely by Stripe. Your card details never touch AI Interview Chat. Cancel anytime from Manage subscription. See the <a href="/refund-policy" target="_blank" rel="noopener">refund policy</a>. The plan limits above are shown for planning and are not enforced yet.</p>
+              <p class="ca-an-note" id="bNote">Payments are handled securely by Stripe. Your card details never touch AI Interview Chat. Cancel anytime from Manage subscription. See the <a href="/refund-policy" target="_blank" rel="noopener">refund policy</a>. The Free plan includes up to 3 interview templates and 3 participant interviews a month. Everything marked Pro only works with a Pro subscription.</p>
             </div>
 
             <div class="ca-bp-side">

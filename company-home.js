@@ -377,7 +377,7 @@
   function paintLogo(box, small) {
     box.textContent = '';
     box.classList.remove('hidden', 'has-logo', 'is-initial');
-    if (profile && profile.logo) {
+    if (profile && profile.logo && isPro()) {   // a custom logo is Pro only
       const img = el('img'); img.src = profile.logo; img.alt = ''; box.appendChild(img);
       box.classList.add('has-logo');
     } else if (companyName()) {
@@ -408,6 +408,7 @@
   }
   // Looks the logo up from the name (unless the owner uploaded their own) and keeps it.
   async function autoLogo(name) {
+    if (!isPro()) return false;   // finding a logo is part of custom branding (Pro)
     const logo = await A.findLogo(name);
     if (!profile || profile.name !== name || profile.logoSource === 'upload') return !!logo;
     profile = Object.assign({}, profile, { logoTried: true });
@@ -442,7 +443,7 @@
     else if (key === 'interviews') show('cListView');
     else if (key === 'create') openEditor(null);
     else if (key === 'settings') { fillSettings(); show('cSettingsView'); }
-    else if (key === 'analytics') { renderAnalytics(); show('cAnalyticsView'); }
+    else if (key === 'analytics') { renderAnalytics(); show('cAnalyticsView'); $('cAnalyticsView').classList.toggle('ca-locked', !isPro()); $('anLock').classList.toggle('hidden', isPro()); }
     else if (key === 'participants' || key === 'results') { partMode = key; renderParticipants(); show('cPartView'); }
   }
   document.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => go(b.dataset.nav)));
@@ -646,6 +647,7 @@
   }
 
   function openEditor(a, ai) {
+    if (!a && !isPro() && mine.length >= FREE_TEMPLATES) { goUpgrade('The Free plan includes up to ' + FREE_TEMPLATES + ' interview templates, and you have ' + mine.length + '.'); return; }
     editing = a || null;
     $('eMsg').textContent = '';
     $('eHeading').textContent = a ? 'Edit interview' : 'New interview';
@@ -761,7 +763,9 @@
     head.append(el('p', 'hist-q', r.q), hasGrade(r) ? el('strong', 'iv-chip grade-' + r.grade, r.grade) : el('strong', 'iv-chip grade-pending', '…'));
     box.append(head, el('p', r.kind === 'code' ? 'hist-a hist-code' : 'hist-a', r.a));
     if (r.kind === 'code' && r.s && r.s.tests) box.appendChild(el('p', 'mono small hist-m', 'Tests passed ' + r.s.tests.passed + '/' + r.s.tests.total));
-    if (r.feedback) {
+    if (r.feedback && !isPro()) {
+      box.appendChild(el('p', 'mono small hist-m', 'Detailed AI feedback and tips to improve are part of the Pro plan.'));
+    } else if (r.feedback) {
       box.appendChild(el('p', 'hist-a', r.feedback));
       if (r.improve) box.appendChild(el('p', 'hist-a', 'To improve: ' + r.improve));
     } else {
@@ -915,7 +919,12 @@
       if (s.overall && s.overall.summary) d.appendChild(el('p', 'hist-a hist-summary', s.overall.summary));
       const lists = el('div', 'iv-twocol co-twocol');
       const mkList = (title, items) => { const w = el('div'); w.appendChild(el('h3', 'mono small iv-h', title)); const ul = el('ul', 'iv-bullets'); (items || []).forEach((t) => ul.appendChild(el('li', null, t))); w.appendChild(ul); return w; };
-      if (s.overall && ((s.overall.strengths || []).length || (s.overall.focus || []).length)) {
+      if (!isPro() && s.overall && ((s.overall.strengths || []).length || (s.overall.focus || []).length)) {
+        const up = el('p', 'mono small hist-m co-pad', 'Strengths, areas to improve and detailed feedback on each answer are part of the Pro plan. ');
+        const ub = el('button', 'btn btn-teal btn-sm', 'Upgrade to Pro'); ub.type = 'button';
+        ub.addEventListener('click', () => goUpgrade('Advanced AI feedback is a Pro feature.'));
+        up.appendChild(ub); d.appendChild(up);
+      } else if (s.overall && ((s.overall.strengths || []).length || (s.overall.focus || []).length)) {
         lists.append(mkList('Strengths', s.overall.strengths), mkList('Areas to improve', s.overall.focus));
         d.appendChild(lists);
       }
@@ -988,16 +997,23 @@
     return '#' + ch.map((v) => v.toString(16).padStart(2, '0')).join('');
   }
   function applyColor() {
-    const c = profile && profile.color && HEX.test(profile.color) ? profile.color : DEFAULT_COLOR;
+    const c = isPro() && profile && profile.color && HEX.test(profile.color) ? profile.color : DEFAULT_COLOR;   // custom color is Pro only
     document.body.style.setProperty('--ca-primary', c);
     document.body.style.setProperty('--ca-primary-2', c === DEFAULT_COLOR ? '#6A4DF0' : lighten(c, 0.22));
     document.body.style.setProperty('--ca-soft', lighten(c, 0.9));
   }
   function paintBox(box, big) {
     box.textContent = '';
-    if (profile && profile.logo) { const img = el('img'); img.src = profile.logo; img.alt = ''; box.appendChild(img); }
+    if (profile && profile.logo && isPro()) { const img = el('img'); img.src = profile.logo; img.alt = ''; box.appendChild(img); }
     else if (companyName()) box.textContent = companyName().trim()[0].toUpperCase();
     else if (big) box.innerHTML = BUILDING;
+  }
+  // Free companies can change the company name but not the logo or color.
+  function brandLock() {
+    const pro = isPro();
+    ['sColor', 'sColorHex', 'sLogoChange', 'sLogoFind', 'sLogoRemove'].forEach((id) => { $(id).disabled = !pro || (id === 'sLogoRemove' && !(profile && profile.logo)); });
+    $('sBrandNote').classList.toggle('hidden', pro);
+    if (!pro) { $('sColor').value = DEFAULT_COLOR; $('sColorHex').value = DEFAULT_COLOR; }
   }
   function fillSettings() {
     const p = profile || {};
@@ -1018,6 +1034,7 @@
     $('sMsg').textContent = '';
     paintBox($('sLogoBox'), true); paintBox($('sLogoPrev'), false);
     $('sLogoRemove').disabled = !(p.logo);
+    brandLock();
     setStab('profile');
   }
   const SOON = {};
@@ -1040,6 +1057,8 @@
   }
   document.querySelectorAll('.ca-stab').forEach((b) => b.addEventListener('click', () => setStab(b.dataset.stab)));
 
+  $('anUpgrade').addEventListener('click', () => { go('settings'); setStab('billing'); });
+  $('sBrandUp').addEventListener('click', () => goUpgrade('Custom branding is a Pro feature.'));
   $('sColor').addEventListener('input', function () { $('sColorHex').value = this.value.toUpperCase(); });
   $('sColorHex').addEventListener('input', function () { if (HEX.test(this.value.trim())) $('sColor').value = this.value.trim(); });
 
@@ -1111,7 +1130,7 @@
     const renamed = !profile || profile.name !== name;
     const next = Object.assign({}, profile, {
       name: name, description: $('sDesc').value.trim().slice(0, 400), website: site, industry: $('sIndustry').value,
-      color: hex.toUpperCase(), settings: settingsOf()
+      color: (isPro() ? hex : ((profile && profile.color) || DEFAULT_COLOR)).toUpperCase(), settings: settingsOf()
     });
     if (renamed && next.logoSource !== 'upload') { delete next.logo; delete next.logoSource; delete next.logoTried; }
     profile = next;
@@ -1289,7 +1308,7 @@
     interviewer: 'M5 5h14a1 1 0 0 1 1 1v9H4V6a1 1 0 0 1 1-1zM2 19h20',
     viewer: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z'
   };
-  const MAX_TEAM = 25;
+  const MAX_TEAM = 10;   // Pro; the Free plan is just the one company user
   const teamOf = () => (profile && Array.isArray(profile.team) ? profile.team : []);
   const initialsOf = (n, e) => { const w = String(n || e || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); };
   const AV = ['#5B45E6', '#2E7D6B', '#B4541F', '#8A3FB5', '#2B6CB0', '#B0354A'];
@@ -1351,6 +1370,7 @@
     const acc = (profile && profile.access) || {};
     $('tDomOn').checked = !!acc.domainOn; $('tDom').value = acc.domain || ''; $('tDomRow').classList.toggle('hidden', !acc.domainOn);
     $('tInvMsg').textContent = ''; $('tDomMsg').textContent = ''; $('tInvite').classList.add('hidden'); $('tSearch').value = '';
+    $('tInviteBtn').textContent = isPro() ? '+ Invite Member' : '🔒 Invite Member (Pro)';
     renderTeam();
   }
   // Emails the teammate their invitation, which names the role they were given.
@@ -1361,6 +1381,7 @@
       const token = await AIIC_AUTH.auth.currentUser.getIdToken();
       const res = await fetch('/api/team-invite', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token }, body: JSON.stringify({ email: email }) });
       if (res.ok) say('Invitation emailed to ' + (name || email) + '.', true);
+      else if (res.status === 402) say('Team members are a Pro feature, so no invitation email was sent. Upgrade to Pro to invite your team.', false);
       else if (res.status === 503) say('Saved, but the email was not sent: email sending is not set up on the server yet. (Site owner: see Email in the README.)', false);
       else if (res.status === 429) say('Too many invitation emails today. Try again tomorrow.', false);
       else say('Saved, but the invitation email could not be sent. Use "Resend invite" in the ⋯ menu to try again.', false);
@@ -1369,6 +1390,7 @@
   const cleanDomain = (v) => { v = String(v || '').trim().toLowerCase().replace(/^@/, ''); return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v) ? v : ''; };
   $('tSearch').addEventListener('input', renderTeam);
   $('tInviteBtn').addEventListener('click', function () {
+    if (!isPro()) { goUpgrade('Team members are a Pro feature. The Free plan is just you, one company user.'); return; }
     $('tInvite').classList.toggle('hidden'); $('tMsg').textContent = '';
     const acc = (profile && profile.access) || {};
     if (acc.domainOn && acc.domain && !$('tEmail').value) $('tEmail').placeholder = 'name@' + acc.domain;
@@ -1382,7 +1404,7 @@
     if (!name) { m.textContent = 'Enter the teammate\'s full name.'; $('tName').focus(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { m.textContent = 'Enter a valid email address.'; $('tEmail').focus(); return; }
     if (teamRows().some((x) => (x.email || '').toLowerCase() === email)) { m.textContent = 'That email is already on the team.'; return; }
-    if (teamOf().length + 1 >= MAX_TEAM) { m.textContent = 'A team can have up to ' + MAX_TEAM + ' members.'; return; }
+    if (teamOf().length + 1 >= MAX_TEAM) { m.textContent = 'The Pro plan includes up to ' + MAX_TEAM + ' team members.'; return; }
     const acc = (profile && profile.access) || {};
     if (acc.domainOn && acc.domain && email.split('@')[1] !== acc.domain) { m.textContent = 'Invites are limited to @' + acc.domain + ' addresses. Change this under Access Controls.'; return; }
     $('tInviteGo').disabled = true;
@@ -1407,6 +1429,13 @@
      The plan lives at billing/{uid}. Only the server's Stripe webhook writes it; this page just reads it.
      Upgrading opens Stripe's own payment page; "Manage subscription" opens Stripe's billing portal. */
   const FREE_INTERVIEWS = 3;
+  const FREE_TEMPLATES = 3;
+  // Sends a Free company to Billing & Plan with a note about the Pro feature it tried to use.
+  function goUpgrade(what) {
+    go('settings'); setStab('billing');
+    const m = $('bMsg'); m.className = 'ca-msg'; m.dataset.keep = '1';
+    m.textContent = what + ' Upgrade to Pro to use it.';
+  }
   const PRO_STATUSES = ['active', 'trialing', 'past_due'];
   let bpAnnual = false;
   let billing = null; // { plan, status, interval, currentPeriodEnd, cancelAtPeriodEnd, customerId } or null
@@ -1429,6 +1458,7 @@
       billing = snap.exists ? snap.data() : null;
     } catch (e) { /* keep what we had */ }
     await checkAdmin();
+    if (profile) { applyColor(); renderBrand(); }   // custom branding is Pro only
     return billing;
   }
   function paintBilling() {
@@ -1535,6 +1565,8 @@
     const cfg = intOf();
     const on = (id, yes) => { const p = $(id); p.textContent = yes ? 'Connected' : 'Not connected'; p.classList.toggle('is-on', yes); };
     on('iAtsPill', !!cfg.webhookUrl); on('iSlackPill', !!cfg.slackWebhook); if ($('iCalPill')) on('iCalPill', !!cfg.calendarToken);
+    if (!isPro()) ['iAts', 'iCal', 'iSlack'].forEach(function (id) { $(id).classList.add('is-locked'); const p = $(id + 'Pill'); if (p) { p.textContent = '🔒 Pro'; p.classList.remove('is-on'); } });
+    else ['iAts', 'iCal', 'iSlack'].forEach((id) => $(id).classList.remove('is-locked'));
     $('iHookOff').classList.toggle('hidden', !cfg.webhookUrl); $('iSlackOff').classList.toggle('hidden', !cfg.slackWebhook);
     const mailOn = !cfg.emailOff, acct = ((user && user.email) || '').toLowerCase();
     $('iEmailPill').textContent = mailOn ? 'On' : 'Off'; $('iEmailPill').classList.toggle('is-on', mailOn);
@@ -1608,6 +1640,12 @@
       await saveIntegrations({ calendarToken: '', calendar: '' }); paintIntegrations(); iSay('iCalMsg', 'Disconnected.', true);
     });
   }
+  // ATS, Calendar and Slack are Pro features: a Free company is sent to Billing & Plan when it tries to use them.
+  ['iAts', 'iCal', 'iSlack'].forEach((id) => $(id).addEventListener('click', function (e) {
+    if (isPro()) return;
+    e.preventDefault(); e.stopPropagation();
+    goUpgrade('Integrations (ATS, Calendar and Slack) are a Pro feature.');
+  }, true));
   function fillIntegrations() {
     fillCalChips();
     const box = $('iAtsChips');
@@ -1751,6 +1789,7 @@
     await A.loadCompany(user.uid);
     if (!A.isCompanyUser()) { show('cNotCompany'); return; }
     profile = A.getCompany() || readLocal();
+    await loadBilling();   // the plan decides which features are available
     renderBrand();
     // An older account that has a name but no logo yet: look it up once.
     if (profile && profile.name && !profile.logo && !profile.logoTried) autoLogo(profile.name);

@@ -14,6 +14,7 @@ const handle = makeNotifyHandler({
   getCompany: infra.getCompany,
   post: infra.postJson,
   emailReady: infra.emailReady,
+  isPro: infra.isProUid,
   sendEmail: infra.sendEmail
 });
 

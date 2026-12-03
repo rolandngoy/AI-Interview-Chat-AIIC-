@@ -116,6 +116,7 @@ function webhookPayload(info) {
  *   getCompany(uid) -> { integrations: {slackWebhook, webhookUrl, ats} } | null
  *   post(url, kind, json) -> Promise<boolean>
  *   emailReady() -> boolean, sendEmail({ to, subject, text, html }) -> Promise<boolean>
+ *   isPro(uid) -> Promise<boolean> (Slack and webhooks only work for Pro)
  */
 function makeNotifyHandler(deps) {
   const day = () => new Date().toISOString().slice(0, 10);
@@ -136,6 +137,7 @@ function makeNotifyHandler(deps) {
         return (await deps.sendEmail({ to: to, subject: m.subject, text: m.text, html: m.html })) ? { status: 200, body: { ok: true } } : { status: 502, body: { error: 'delivery_failed' } };
       }
       if (v.mode === 'test') {
+        if (deps.isPro && !(await deps.isPro(claims.uid))) return { status: 402, body: { error: 'pro_required' } };   // Slack and webhooks are a Pro feature
         if (!(await deps.consumeUsage(claims.uid, day(), 20, 'notifytest'))) return { status: 429, body: { error: 'limit' } };
         const info = { test: true, ats: v.ats };
         const ok = await deps.post(v.url, v.target, v.target === 'slack' ? slackMessage(info) : webhookPayload(info));
@@ -149,7 +151,8 @@ function makeNotifyHandler(deps) {
       if (!a || !s || s.complete !== true) return { status: 200, body: { sent: false } };
       const company = a.ownerUid ? await deps.getCompany(a.ownerUid) : null;
       const cfg = (company && company.integrations) || {};
-      const slack = checkUrl(cfg.slackWebhook, 'slack'), hook = checkUrl(cfg.webhookUrl, 'webhook');
+      const pro = deps.isPro && a.ownerUid ? await deps.isPro(a.ownerUid) : true;
+      const slack = pro ? checkUrl(cfg.slackWebhook, 'slack') : '', hook = pro ? checkUrl(cfg.webhookUrl, 'webhook') : '';   // only Pro companies use Slack and webhooks
       const mailTo = !cfg.emailOff && deps.emailReady && deps.emailReady() ? (checkEmail(cfg.emailTo) || checkEmail(a.ownerEmail)) : '';
       if (!slack && !hook && !mailTo) return { status: 200, body: { sent: false } };
       if (!(await deps.markNotified(v.code, claims.uid))) return { status: 200, body: { sent: false } };

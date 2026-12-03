@@ -273,6 +273,37 @@ async function callFeedbackModel(system, user, schema) {
   return { text: res.content.filter((b) => b.type === 'text').map((b) => b.text).join('') };
 }
 
+// Is this account on Pro? A paid subscription (active, trialing or past due), or the site admin. Server side only.
+async function isProUid(uid) {
+  const { isPaid } = require('./plan');
+  if (isPaid(await getBilling(uid))) return true;
+  try {
+    const { isAdmin, adminEmails } = require('./admin');
+    const u = await authAdmin.getUser(uid);
+    return isAdmin({ email: u.email, email_verified: u.emailVerified }, adminEmails(process.env.ADMIN_EMAILS));
+  } catch (e) { return false; }
+}
+
+// Counts a candidate against the company's monthly interview allowance the first time they log in this month
+// (3 on Free, 100 on Pro). Returns false when the allowance is used up. Someone who already has a session may always resume.
+async function claimMonthlySlot(ownerUid, code, candUid) {
+  const { limitsFor, monthKey } = require('./plan');
+  initFirebase();
+  if (await getSession(code, candUid)) return true;
+  const cap = limitsFor(await isProUid(ownerUid)).interviewsPerMonth;
+  const ref = db.collection('usage').doc(ownerUid + '_' + monthKey(Date.now()));
+  const seen = ref.collection('seen').doc(code + '__' + candUid);
+  return db.runTransaction(async (t) => {
+    if ((await t.get(seen)).exists) return true;
+    const u = await t.get(ref);
+    const n = u.exists ? (u.data().started || 0) : 0;
+    if (n >= cap) return false;
+    t.set(seen, { at: Date.now() });
+    t.set(ref, { started: n + 1, ownerUid: ownerUid }, { merge: true });
+    return true;
+  });
+}
+
 // Email (Resend). Needs RESEND_API_KEY and EMAIL_FROM (for example "AI Interview Chat <notifications@yourdomain.com>").
 const emailReady = () => !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 async function sendEmail(mail) {
@@ -348,4 +379,4 @@ async function findUidByCustomer(customerId) {
   return snap.empty ? null : snap.docs[0].id;
 }
 
-module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, saveGraded, callFeedbackModel, claimCancelEmail, releaseCancelEmail, getUserInfo, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };
+module.exports = { getBilling, saveBilling, findUidByCustomer, findCompanyByCalendarToken, loadAssessmentsForCalendar, getSession, markNotified, getCompany, postJson, emailReady, sendEmail, userCreatedAt, markWelcomed, getDecision, saveDecision, deleteDecision, isProUid, claimMonthlySlot, saveGraded, callFeedbackModel, claimCancelEmail, releaseCancelEmail, getUserInfo, listSubscribers, emailsFor, claimNoticeSent, releaseNoticeSent, sendEmailBatch, verifyToken, verifyTokenClaims, listAllUsers, getAssessment, getInvite, createCandidateToken, consumeUsage, client, useOpenAI, openaiChat };

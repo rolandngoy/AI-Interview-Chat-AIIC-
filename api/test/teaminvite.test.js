@@ -20,6 +20,8 @@ assert.ok(T.inviteMessage({ name: '', role: 'bogus', company: '' }).text.include
   let r = await run(null, 'co', { email: 'Sam@Acme.com' });
   assert.deepStrictEqual([r.status, sent.length, sent[0].to, sent[0].replyTo], [200, 1, 'sam@acme.com', 'boss@acme.com']);
   assert.ok(sent[0].subject.includes('Interviewer') && sent[0].text.includes('Hi Sam Lee'));
+  assert.strictEqual((await run({ isPro: async () => false }, 'co', { email: 'sam@acme.com' })).status, 402);   // team members are Pro
+  assert.strictEqual((await run({ isPro: async () => true }, 'co', { email: 'sam@acme.com' })).status, 200);
   assert.strictEqual((await run(null, 'co', { email: 'stranger@x.com' })).status, 404);               // not on the saved team
   assert.strictEqual((await run(null, 'co', { email: 'not-an-email' })).status, 400);
   assert.strictEqual((await run(null, 'nope', { email: 'sam@acme.com' })).status, 401);

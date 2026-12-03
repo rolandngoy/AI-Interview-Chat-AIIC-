@@ -57,6 +57,16 @@ assert.strictEqual(N.webhookPayload({ test: true }).event, 'test');
   assert.strictEqual((await run({ post: async () => false }, 'co', { mode: 'test', target: 'webhook', url: 'https://hooks.zapier.com/x' })).status, 502);
   assert.strictEqual((await run({ consumeUsage: async () => false }, 'co', { mode: 'test', target: 'webhook', url: 'https://hooks.zapier.com/x' })).status, 429);
   assert.strictEqual((await run(null, 'co', { mode: 'test', target: 'webhook', url: 'http://10.0.0.1/x' })).status, 400);
+  // Slack and webhooks are Pro only
+  posts.length = 0;
+  r = await run({ isPro: async () => false }, 'cand', { mode: 'completed', code: 'a1' });
+  assert.deepStrictEqual([r.body.sent, posts.length], [false, 0]);                                       // a Free company: nothing is posted
+  r = await run({ isPro: async () => true }, 'cand', { mode: 'completed', code: 'a1' });
+  assert.deepStrictEqual([r.body.sent, posts.length], [true, 2]);
+  assert.strictEqual((await run({ isPro: async () => false }, 'co', { mode: 'test', target: 'slack', url: 'https://hooks.slack.com/services/T000/B000/XXXXXXXX' })).status, 402);
+  posts.length = 0;
+  r = await run({ isPro: async () => false, emailReady: () => true, sendEmail: async () => true, getAssessment: async () => ({ ownerUid: 'owner1', ownerEmail: 'b@x.com', title: 'T', role: 'R' }) }, 'cand', { mode: 'completed', code: 'a1' });
+  assert.deepStrictEqual([r.body.sent, posts.length], [true, 0]);                                        // the email to the company stays free
   // email
   assert.strictEqual(N.fromHeader('AI Interview Chat <notifications@aiinterviewchat.dev>', 'Acme Inc'), '"Acme Inc" <notifications@aiinterviewchat.dev>');
   assert.strictEqual(N.fromHeader('notifications@x.com', 'Acme'), '"Acme" <notifications@x.com>');

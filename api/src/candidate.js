@@ -41,6 +41,7 @@ function validateLogin(body) {
  *   getInvite(code) -> Promise<{assessmentId, email}|null>   (the personal code's record)
  *   getAssessment(assessmentId) -> Promise<object|null>
  *   createToken(uid, claims) -> Promise<string>
+ *   claimSlot(ownerUid, assessmentId, candidateUid) -> Promise<boolean>   (false when the company's monthly allowance is used up)
  */
 function makeCandidateHandler(deps) {
   return async function handle(body, callerKey) {
@@ -54,6 +55,8 @@ function makeCandidateHandler(deps) {
       // A wrong code, someone else's code and an email that was not invited all look exactly the same.
       if (!invited) return { status: 404, body: { error: 'not_found' } };
       const uid = candidateUid(inv.assessmentId, v.email);
+      // The company's plan limits how many candidates can start each month (3 on Free, 100 on Pro).
+      if (deps.claimSlot && !(await deps.claimSlot(a.ownerUid, inv.assessmentId, uid))) return { status: 403, body: { error: 'company_limit' } };
       const token = await deps.createToken(uid, { candEmail: v.email, candCode: inv.assessmentId, candName: companyName(a, v.email) || guessFirstName(v.email) });
       return { status: 200, body: { token: token } };
     } catch (e) {

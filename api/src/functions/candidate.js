@@ -10,7 +10,8 @@ const handle = makeCandidateHandler({
   throttle: (key) => infra.consumeUsage(key, new Date().toISOString().slice(0, 10), DAILY_ATTEMPTS, 'candlogin'),
   getInvite: infra.getInvite,
   getAssessment: infra.getAssessment,
-  createToken: infra.createCandidateToken
+  createToken: infra.createCandidateToken,
+  claimSlot: infra.claimMonthlySlot
 });
 
 app.http('candidateLogin', {

@@ -76,6 +76,7 @@
       const st = err && err.status;
       msg.textContent =
         st === 404 || (err && err.code === 'not-found') ? 'No pre-assessment matches this code and email. Check the code, and make sure the company invited this email.' :
+        st === 403 ? 'This company has reached the number of interviews it can run this month. Please contact them.' :
         st === 429 ? 'Too many attempts. Please try again tomorrow or contact the company.' :
         st === 503 ? 'The pre-assessment service is not available right now. Please try again later.' :
         'Could not log you in. Check your connection and try again.';

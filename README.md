@@ -217,3 +217,19 @@ This only emails people. It does not change what Stripe charges: create the new 
 A candidate's browser asks the AI for grades right after the last answer, but if they close the page first (or the AI is busy) the answers are left without an AI grade, and the old automatic formula used to show an F for them. The company pages now never show that formula's grade: an answer without an AI grade shows "…" and "Not graded yet", and the score stays "—". When the company opens its results, every finished candidate whose answers are not all graded is sent to `/api/grade-session` (once per visit, one at a time). The server, for the company that owns the interview only, has the AI grade the missing answers (an empty answer is an F), writes the grades, feedback, summary and overall grade back to the candidate's session, and the page refreshes with the real grades. A **Grade with AI** button retries it. It uses the same AI settings as `/api/feedback` (`OPENAI_API_KEY` or the Anthropic key in Azure) and `DAILY_GRADE_CALLS` (default 100 requests per company per day). It grades regardless of the old "AI scoring" setting.
 
 **Admin and Pro:** the site admin (the verified emails in `ADMIN_EMAILS`, default `rolandngoy0703@gmail.com`) is treated as having every Pro feature without a plan. The company page asks `/api/whoami` (checked on the server from the signed-in token, never from the browser) and the Billing & Plan page then shows "Pro Plan (Admin)", the 100-interview allowance, and no upgrade button. If plan limits are ever enforced, check the same admin flag on the server so the admin is never blocked.
+
+### Free and Pro: what is locked
+
+Everything on the Pro list only works for a company with an active Pro subscription (or the site admin). Free keeps what is on the Free list.
+
+| Pro feature | How it is locked |
+|---|---|
+| 100 participant interviews a month (Free: 3) | **Server**: a candidate's log in (`/api/candidate-login`) counts against the company's month (`usage/{owner}_{yyyymm}`, server only). When it is used up the candidate sees "This company has reached the number of interviews it can run this month." Someone who already started may always resume. |
+| Integrations: Slack, webhook/ATS, Calendar | **Server**: `/api/integration-notify` only posts to Slack/webhooks for Pro companies (the email to the company stays free), and `/api/calendar-feed` returns 402 for Free. **Page**: the three cards show 🔒 Pro and send a Free company to Billing & Plan. |
+| Up to 10 team members (Free: just you) | **Server**: `/api/team-invite` returns 402 for Free. **Page**: Invite Member is locked. |
+| Unlimited interview templates (Free: 3) | **Page only**: creating a 4th interview sends a Free company to Billing & Plan. |
+| Advanced analytics & reports | **Page only**: the Analytics page shows an upgrade card. |
+| Custom branding (logo, color) | **Page only**: Free companies keep their name, but the logo and color controls are locked and the default look is shown. |
+| Advanced AI feedback (strengths, areas to improve, per-answer feedback) | **Page only**: Free sees grades and the short summary; the detailed feedback shows an upgrade note. |
+
+"Page only" rows are enforced in the browser, because those actions write straight to Firestore, so a technical user could get around them. Making them unbreakable would mean moving interview creation and saving through the server. Export results (PDF, CSV) is on the Pro list but has not been built yet.

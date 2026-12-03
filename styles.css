@@ -1277,3 +1277,14 @@ body.is-assessment #ivFeedbackStatus, body.is-assessment #ivRetryFeedback { disp
 @keyframes ivPulse { 50% { transform: scale(1.08); opacity: .8; } }
 @keyframes ivDot { 0%, 80%, 100% { transform: scale(.6); opacity: .4; } 40% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .iv-wait-ring, .iv-wait-ai, .iv-wait-dots i { animation: none; } }
+
+/* Pro features locked for the Free plan */
+.ca-locked > .ca-an-stats, .ca-locked > .ca-an-row1, .ca-locked > .ca-an-row2, .ca-locked > .ca-an-note, .ca-locked .ca-range { display: none; }
+.ca-lock { text-align: center; padding: 44px 28px; max-width: 640px; margin: 24px auto; }
+.ca-lock-ic { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; background: var(--ca-soft); display: grid; place-items: center; }
+.ca-lock-ic svg { width: 32px; height: 32px; fill: none; stroke: var(--ca-primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ca-lock .btn { margin-top: 16px; }
+.ca-int.is-locked { opacity: .8; }
+.ca-int.is-locked .ca-chip { cursor: pointer; }
+.ca-brand-note { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--ca-soft); color: var(--ca-ink); font-size: 14px; line-height: 1.5; }
+.ca-brand-note .btn { margin-left: 8px; }

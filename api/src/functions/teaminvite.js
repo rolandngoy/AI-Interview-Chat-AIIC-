@@ -8,6 +8,7 @@ const handle = makeTeamInviteHandler({
   consumeUsage: infra.consumeUsage,
   getCompany: infra.getCompany,
   emailReady: infra.emailReady,
+  isPro: infra.isProUid,
   sendEmail: infra.sendEmail
 });
 
