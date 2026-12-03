@@ -45,4 +45,14 @@ function makeAdminHandler(deps) {
   };
 }
 
-module.exports = { adminEmails, isAdmin, shapeUsers, makeAdminHandler };
+// Is the signed-in account the site admin? { admin: true | false }. The site uses this to give the admin every Pro feature without a plan.
+function makeWhoamiHandler(deps) {
+  return async function handle(token, admins) {
+    if (!token) return { status: 401, body: { error: 'unauthorized' } };
+    let claims;
+    try { claims = await deps.verifyTokenClaims(token); } catch (e) { return { status: e && e.code === 'not_configured' ? 503 : 401, body: { error: e && e.code === 'not_configured' ? 'not_configured' : 'unauthorized' } }; }
+    return { status: 200, body: { admin: isAdmin(claims, admins) } };
+  };
+}
+
+module.exports = { adminEmails, isAdmin, shapeUsers, makeAdminHandler, makeWhoamiHandler };

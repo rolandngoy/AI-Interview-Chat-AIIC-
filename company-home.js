@@ -1410,7 +1410,17 @@
   const PRO_STATUSES = ['active', 'trialing', 'past_due'];
   let bpAnnual = false;
   let billing = null; // { plan, status, interval, currentPeriodEnd, cancelAtPeriodEnd, customerId } or null
-  const isPro = () => !!(billing && PRO_STATUSES.indexOf(billing.status) !== -1);
+  let adminAcct = false;   // the site admin: every Pro feature is included and no plan is needed
+  let adminChecked = false;
+  const paidPro = () => !!(billing && PRO_STATUSES.indexOf(billing.status) !== -1);
+  const isPro = () => adminAcct || paidPro();
+  async function checkAdmin() {
+    if (adminChecked || !window.AIIC_AUTH || !AIIC_AUTH.auth || !AIIC_AUTH.auth.currentUser) return;
+    try {
+      const res = await fetch('/api/whoami', { method: 'POST', headers: { 'X-Firebase-Token': await AIIC_AUTH.auth.currentUser.getIdToken() } });
+      if (res.ok) { adminAcct = !!(await res.json()).admin; adminChecked = true; }
+    } catch (e) { /* not the admin as far as we can tell; try again next time */ }
+  }
   const fmtDay = (msv) => new Date(msv).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   async function loadBilling() {
     if (!user) return billing;
@@ -1418,6 +1428,7 @@
       const snap = await firebase.firestore().collection('billing').doc(user.uid).get();
       billing = snap.exists ? snap.data() : null;
     } catch (e) { /* keep what we had */ }
+    await checkAdmin();
     return billing;
   }
   function paintBilling() {
@@ -1434,15 +1445,18 @@
     $('bUseText').textContent = used + ' of ' + cap + ' interviews';
     $('bUseBar').style.width = Math.min(100, Math.round(used / cap * 100)) + '%';
     $('bReset').textContent = 'Resets on ' + fmtDay(reset.getTime());
-    $('bPlanBadge').textContent = pro ? 'Pro Plan' : 'Free Plan';
+    const paid = paidPro(), freeAdmin = adminAcct && !paid;   // the admin has everything without paying
+    $('bPlanBadge').textContent = freeAdmin ? 'Pro Plan (Admin)' : pro ? 'Pro Plan' : 'Free Plan';
     $('bpFreeBtn').textContent = pro ? 'Free' : '✓ Current Plan';
     const up = $('bUpgrade');
     up.disabled = false;
     up.textContent = pro ? 'Manage subscription' : '↑ Upgrade to Pro';
+    up.classList.toggle('hidden', freeAdmin);
     const m = $('bMsg');
     if (!m.dataset.keep) {
       m.className = 'ca-msg is-ok';
-      if (pro) {
+      if (freeAdmin) m.textContent = '✓ Admin account: every Pro feature is included. No payment is needed.';
+      else if (pro) {
         const every = billing.interval === 'annual' ? 'annual' : 'monthly';
         const when = billing.currentPeriodEnd ? fmtDay(billing.currentPeriodEnd) : '';
         m.textContent = '✓ You are on Pro (' + every + '). ' + (billing.status === 'past_due' ? 'Your last payment failed. Please update your card.'
@@ -1451,8 +1465,8 @@
       } else m.textContent = '';
     }
     const hasCustomer = !!(billing && billing.customerId);
-    $('bPayTitle').textContent = pro ? 'Card on file with Stripe' : 'No payment method added';
-    $('bPaySub').textContent = pro ? 'Update your card any time.' : 'You add a card when you upgrade to Pro.';
+    $('bPayTitle').textContent = freeAdmin ? 'No payment needed' : pro ? 'Card on file with Stripe' : 'No payment method added';
+    $('bPaySub').textContent = freeAdmin ? 'Admin accounts include every Pro feature.' : pro ? 'Update your card any time.' : 'You add a card when you upgrade to Pro.';
     $('bPayBtn').classList.toggle('hidden', !hasCustomer);
     $('bHistEmpty').classList.toggle('hidden', hasCustomer);
     $('bHistPortal').classList.toggle('hidden', !hasCustomer);
@@ -1490,7 +1504,7 @@
   // Back from Stripe: ?billing=success | cancel | portal. The webhook may take a few seconds to update the plan.
   async function billingReturn() {
     const q = new URLSearchParams(window.location.search).get('billing');
-    if (!q) { loadBilling(); return; }
+    if (!q) { loadBilling().then(fillBilling); return; }
     history.replaceState(null, '', window.location.pathname);
     go('settings'); setStab('billing');
     const m = $('bMsg');

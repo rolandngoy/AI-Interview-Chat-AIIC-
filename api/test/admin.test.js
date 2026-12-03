@@ -1,5 +1,5 @@
 const assert = require('assert');
-const { adminEmails, isAdmin, shapeUsers, makeAdminHandler } = require('../src/admin');
+const { adminEmails, isAdmin, shapeUsers, makeAdminHandler, makeWhoamiHandler } = require('../src/admin');
 
 const admins = adminEmails(undefined);
 assert.deepStrictEqual(admins, ['rolandngoy0703@gmail.com']);
@@ -20,6 +20,12 @@ assert.strictEqual(shaped[0].interviews, null);
 assert.strictEqual(shaped[0].provider, 'Google');
 
 (async () => {
+  const who = (claims) => makeWhoamiHandler({ verifyTokenClaims: async () => { if (!claims) throw new Error('bad'); return claims; } });
+  assert.deepStrictEqual((await who({ email: 'RolandNgoy0703@gmail.com', email_verified: true })('t', admins)).body, { admin: true });
+  assert.deepStrictEqual((await who({ email: 'rolandngoy0703@gmail.com', email_verified: false })('t', admins)).body, { admin: false });     // an unverified address does not count
+  assert.deepStrictEqual((await who({ email: 'other@x.com', email_verified: true })('t', admins)).body, { admin: false });
+  assert.strictEqual((await who(null)('t', admins)).status, 401);
+  assert.strictEqual((await who({})('', admins)).status, 401);
   const deps = (claims) => ({ verifyTokenClaims: async () => claims, listAllUsers: async () => ({ users: list, counts: {} }) });
   assert.strictEqual((await makeAdminHandler(deps({}))('', admins)).status, 401);
   assert.strictEqual((await makeAdminHandler({ verifyTokenClaims: async () => { throw new Error('x'); } })('t', admins)).status, 401);
