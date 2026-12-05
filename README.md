@@ -78,7 +78,7 @@ Accounts and practice history are stored in Firebase so they follow users across
 
 ### Company accounts (Company page)
 
-The Company page (`company.html`) has **Log in** and **Create account** (any email and a password), plus Google. There is no company sign-up form: after logging in, the owner clicks "Add your company name" in the dashboard's sidebar and types it. The logo is then found automatically: `/api/company-logo` has the AI name the company's official website, then fetches that site's icon (Google's favicon service, then DuckDuckGo's). The name and logo are kept in this browser and in `companies/{uid}` in Firestore, and show in the sidebar and top bar (with no match, a letter badge is shown). The lookup uses the same AI keys as the interviewer and `DAILY_LOGO_LOOKUPS` (default 10 per user per day). Any email or Google account can use the company tools, so **publish the updated `firestore.rules`** (Firebase console → Firestore → Rules) and make sure Email/Password sign-in is enabled. The Microsoft button was removed.
+The Company page (`company.html`) has **Log in** and **Create account** (any email and a password), plus Google. There is no company sign-up form: after logging in, the owner clicks "Add your company name" in the dashboard's sidebar and types it. The logo is then found automatically: `/api/company-logo` has the AI name the company's official website, then fetches that site's icon (Google's favicon service, then DuckDuckGo's). The name and logo are kept in this browser and in `companies/{uid}` in Firestore, and show in the sidebar and top bar (with no match, a letter badge is shown). The lookup uses the same AI keys as the interviewer and `DAILY_LOGO_LOOKUPS` (default 10 per user per day). Any email or Google account can use the company tools, so **publish the updated `firestore.rules`** (Firebase console → Firestore → Rules) and make sure Email/Password sign-in is enabled. **Sign in with Microsoft** (Entra External ID) is also available; see "Microsoft sign-in" below.
 
 ### Company integrations (Settings → Integrations)
 
@@ -95,6 +95,17 @@ A roster for now. The owner appears as **Company Admin**; the company can invite
 ### Analytics (company dashboard → Analytics)
 
 Built from the company's own interviews and sessions, for Last 7 / 30 / 90 days or all time: five numbers (interviews created, invites sent, completed interviews, completion rate, average score, each compared with the period before), a cumulative **Interview Activity** line chart, **Candidate Outcomes** (Strong Match is a score of 85% or more, Potential Match 70–84%, Not a Match below 70%, from the same score the dashboard uses), **Interview Performance by Role** and the **Top Candidates**. Invites are counted on the day an interview is created, so completion rate is completed interviews divided by invites in the period (capped at 100%).
+
+### Microsoft sign-in (Company page, Entra External ID)
+
+The Company page (`company.html`) offers **Sign in with Microsoft** through Microsoft Entra External ID (an OpenID Connect provider in Firebase), next to email and Google. It needs this one-time setup:
+
+1. **Upgrade Firebase Authentication to Identity Platform** (Firebase console → Authentication → *Upgrade*). OpenID Connect providers need it.
+2. In the [Microsoft Entra admin center](https://entra.microsoft.com), use your external tenant. **App registrations → New registration**, with **Redirect URI** (Web) `https://ai-interview-chat-52c57.firebaseapp.com/__/auth/handler`. Copy the **Application (client) ID**, then **Certificates & secrets → New client secret** and copy the secret *value*.
+3. Under **User flows**, create a sign-up and sign-in flow and add this app to it.
+4. In Firebase: **Authentication → Sign-in method → Add new provider → OpenID Connect.** Choose the *code flow*, set the **Provider ID** to `entra` (it becomes `oidc.entra`, which `config.js` expects), paste the client ID and secret, and for **Issuer** use `https://<tenant-subdomain>.ciamlogin.com/<tenant-id>/v2.0`. Save.
+
+The client secret goes only into the Firebase console, never into this repo. If you use a different Provider ID, change `entraProviderId` in `config.js` (`microsoft.com` switches to Firebase's built-in Microsoft provider).
 
 ### Company pre-assessments
 

@@ -7,6 +7,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const gbtn = $('companyGoogleBtn');
+  const mbtn = $('companyMsBtn');
   const msg = $('formMsg');
   const loginForm = $('loginForm');
   const signupForm = $('signupForm');
@@ -27,7 +28,7 @@
   tabLogin.addEventListener('click', () => showTab('login'));
   tabSignup.addEventListener('click', () => showTab('signup'));
 
-  const controls = () => Array.from(document.querySelectorAll('.login-form button, .login-form input, #companyGoogleBtn'));
+  const controls = () => Array.from(document.querySelectorAll('.login-form button, .login-form input, #companyGoogleBtn, #companyMsBtn'));
   const setBusy = (b) => controls().forEach((c) => { c.disabled = b; });
 
   if (!auth) {
@@ -52,6 +53,7 @@
       case 'auth/weak-password': return 'Use a password of at least 8 characters.';
       case 'auth/invalid-email': return 'Enter a valid email address.';
       case 'auth/too-many-requests': return 'Too many attempts. Wait a few minutes and try again.';
+      case 'auth/invalid-provider-id': return 'The Microsoft (Entra External ID) provider is not set up in Firebase yet. See the README.';
       case 'auth/operation-not-allowed': return 'That sign-in method is not turned on yet. Enable it in the Firebase console (see the README).';
       case 'auth/popup-blocked': return 'Your browser blocked the sign-in pop-up. Allow pop-ups for this site and try again.';
       case 'auth/account-exists-with-different-credential': return 'An account with this email already exists with a different sign-in method. Use that method to log in.';
@@ -92,6 +94,17 @@
     run(async function () {
       const p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: 'select_account' });
+      const cred = await auth.signInWithPopup(p);
+      if (cred.additionalUserInfo && cred.additionalUserInfo.isNewUser) await AIIC_AUTH.welcome('company');
+      await finishLogin();
+    });
+  });
+
+  mbtn.addEventListener('click', function () {
+    run(async function () {
+      const id = (window.AIIC_CONFIG && AIIC_CONFIG.entraProviderId) || 'oidc.entra';
+      const p = new firebase.auth.OAuthProvider(id);
+      if (id === 'microsoft.com') p.setCustomParameters({ prompt: 'select_account' });
       const cred = await auth.signInWithPopup(p);
       if (cred.additionalUserInfo && cred.additionalUserInfo.isNewUser) await AIIC_AUTH.welcome('company');
       await finishLogin();
