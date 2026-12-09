@@ -454,10 +454,23 @@
     });
   }
 
+  // The choice is also kept in the account (users/{uid}/prefs/language), so it follows the user to other devices.
+  function db() { try { return window.firebase && firebase.firestore && AIIC_AUTH.auth ? firebase.firestore() : null; } catch (e) { return null; } }
+  function saveRemote(uid, code) { try { const d = db(); if (d) d.doc('users/' + uid + '/prefs/language').set({ code: code }).catch(function () {}); } catch (e) {} }
+  function loadRemote(uid) {
+    return new Promise(function (resolve) {
+      try {
+        const d = db(); if (!d) return resolve(null);
+        const t = setTimeout(() => resolve(null), 4000);
+        d.doc('users/' + uid + '/prefs/language').get().then(function (snap) { clearTimeout(t); const c = snap.exists && snap.data().code; resolve(c && byCode(c) ? c : null); }, function () { clearTimeout(t); resolve(null); });
+      } catch (e) { resolve(null); }
+    });
+  }
+
   function set(code, uid) {
     if (!byCode(code)) code = 'en';
     store.set(KEY, code);
-    if (uid) store.set(KEY + '_' + uid, code);
+    if (uid) { store.set(KEY + '_' + uid, code); saveRemote(uid, code); }
     return load(code).then(function () {
       current = dicts[code] || code === 'en' ? code : 'en';
       apply(); watch();
@@ -517,8 +530,11 @@
       if (!u || !u.uid) return;
       uidNow = u.uid;
       const mine = store.get(KEY + '_' + u.uid);
-      if (mine && byCode(mine)) { if (mine !== current) set(mine); }
-      else ask(u.uid);
+      if (mine && byCode(mine)) { if (mine !== current) set(mine); return; }
+      loadRemote(u.uid).then(function (remote) {
+        if (remote) { store.set(KEY + '_' + u.uid, remote); if (remote !== current) set(remote); }
+        else ask(u.uid);
+      });
     });
   }
 
