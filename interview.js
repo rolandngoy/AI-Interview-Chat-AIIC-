@@ -288,21 +288,103 @@
     $('ivAsker').textContent = p.name + ' asks:';
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  function pickVoice(p) {
-    const pre = (window.AIIC_I18N ? AIIC_I18N.code() : 'en');
-    const all = speechSynthesis.getVoices();
-    const voices = all.filter((v) => new RegExp('^' + pre, 'i').test(v.lang));
-    if (pre !== 'en') return voices[0] || null; // the interviewers' named English voices do not apply to other languages
-    for (let i = 0; i < p.voiceHints.length; i++) {
-      const v = voices.find((x) => x.name.indexOf(p.voiceHints[i]) !== -1);
-      if (v) return v;
-    }
-    // Otherwise give each interviewer a different installed English voice, skipping any this one should avoid.
-    const avoid = p.avoidVoices || [];
-    const pool = voices.filter((v) => !avoid.some((a) => v.name.indexOf(a) !== -1));
-    const list = pool.length ? pool : voices;
-    return list.length ? list[PERSON_IDS.indexOf(p.id) % list.length] : null;
+  /* ---------- the interviewers speak the candidate's language ---------- */
+  // The scripted lines (questions, introductions, hand-offs) are written in English. In any other language they are
+  // translated by the AI (one batch request, cached); lines the AI wrote itself already arrive in that language.
+  const curLang = () => (window.AIIC_I18N ? AIIC_I18N.code() : 'en');
+  const locCache = new Map(); // English line -> translated line, for the current language
+  let locLang = 'en';
+  const EN_WORDS = new Set(['the', 'you', 'your', 'and', 'to', 'what', 'how', 'tell', 'about', 'would', 'can', 'for', 'with', 'that', 'this', 'are', 'have', 'we', 'were', 'thanks', 'thank', 'hello', 'okay', 'sure', 'great', 'when', 'did', 'which', 'welcome', 'back']);
+  function looksEnglish(t) {
+    const w = String(t).toLowerCase().match(/[a-z']+/g) || [];
+    if (!w.length || /[^\u0000-ɏ -⁯]/.test(t)) return false; // other scripts are never English
+    const hits = w.filter((x) => EN_WORDS.has(x)).length;
+    return hits >= 2 && hits / w.length >= 0.2;
   }
+  function locFresh() { if (locLang !== curLang()) { locCache.clear(); locLang = curLang(); } }
+  async function translateBatch(texts) {
+    const need = Array.from(new Set(texts.map((t) => String(t || '').trim()).filter((t) => t && !locCache.has(t) && looksEnglish(t))));
+    for (let i = 0; i < need.length; i += 25) {
+      const chunk = need.slice(i, i + 25);
+      try {
+        const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+        const res = await fetch('/api/interviewer', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token },
+          body: JSON.stringify({ mode: 'translate', lang: curLang(), texts: chunk })
+        });
+        if (!res.ok) continue;
+        const out = (await res.json()).translations;
+        if (Array.isArray(out) && out.length === chunk.length) chunk.forEach((t, k) => locCache.set(t, out[k]));
+      } catch (e) {}
+    }
+  }
+  // Translates English lines for the current language (waits for the AI); other text passes through unchanged.
+  async function locAsync(text) {
+    const t = String(text || '');
+    if (curLang() === 'en') return t;
+    locFresh();
+    const k = t.trim();
+    if (!locCache.has(k) && looksEnglish(k)) await translateBatch([k]);
+    return locCache.get(k) || t;
+  }
+  const locNow = (text) => { locFresh(); return (curLang() !== 'en' && locCache.get(String(text || '').trim())) || text; };
+  function prefetchLines(texts) { if (curLang() === 'en') return Promise.resolve(); locFresh(); return translateBatch(texts); }
+  // Shows a line in the question box now, then swaps in the translation when it is ready.
+  function setQ(text) {
+    const el = $('ivQuestion');
+    el.textContent = locNow(text);
+    if (curLang() !== 'en' && !locCache.has(String(text || '').trim()) && looksEnglish(text)) {
+      locAsync(text).then(function (t) { if (el.textContent === text) el.textContent = t; });
+    }
+  }
+
+  /* ---------- voices: Roland is always a man's voice, Makenzie always a woman's, in every language ---------- */
+  // Browsers do not say whether a voice is male or female, so known voice names (macOS, Windows, Android, Chrome) are
+  // matched by whole words. Voices not on these lists are "unknown" and get the pitch adjusted instead.
+  const FEMALE = new Set(('female woman girl jenny aria emma michelle zira hazel samantha ava allison susan victoria kathy tessa moira fiona karen serena joelle nicky zoe ' +
+    'monica paulina helena sabela elvira dalia salome amelie audrey aurelie marie julie denise eloise anna petra katja hedda marlene vicki alice federica elsa isabella ' +
+    'luciana joana francisca fernanda maria milena yelena svetlana irina tatyana katya ekaterina kyoko nanami ayumi haruka mizuki sunhi heami yuna sora tingting sinji meijia ' +
+    'xiaoxiao xiaoyi huihui yaoyao hanhan xiaobei xiaohan xiaomeng xiaomo xiaoxuan xiaoyou lekha kalpana swara neerja heera damayanti gadis zosia agnieszka ewa yelda emel ' +
+    'hoaimy linh laila zariyah salma amira tanishaa uzma zuri ioana carmen lucia catarina brenda leila sara nuria mia lola soledad angelica marisol lupe conchita penelope ' +
+    'kendra kimberly joanna ivy salli amy emily nicole olivia raveena aditi celine lea vitoria camila ines tatiana carla bianca').split(' '));
+  const MALE = new Set(('male man boy guy christopher davis aaron tom evan nathan daniel alex fred ralph jorge diego juan carlos pablo alvaro raul enrique thomas henri claude paul ' +
+    'guillaume remy yannick markus stefan conrad killian jonas luca paolo cosimo stefano felipe antonio donato valerio yuri dmitry pavel maxim otoya keita ichiro injoon ' +
+    'kangkang yunxi yunyang yunjian yunfeng yunhao yunze rishi hemant madhur prabhat maged majed naayf hamed shakir ardi krzysztof marek ahmet cem namminh mark david george ' +
+    'eric ryan oliver albert bruce junior lee ricardo miguel jose luis andres jacques louis pierre bernard hans klaus jens ruben joey justin matthew russell geraint arthur gordon ' +
+    'rafiki asad bashkar ravi heiko fabrizio lorenzo mateo sergio stanislav mikhail ivan hiroshi takumi daichi naoki').split(' '));
+  const wordsOf = (name) => String(name || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^a-z]+/).filter(Boolean);
+  function genderOf(v) {
+    const w = wordsOf(v.name);
+    const f = w.some((x) => FEMALE.has(x)), m = w.some((x) => MALE.has(x));
+    return f && !m ? 'f' : m && !f ? 'm' : null;
+  }
+  const VOICE_LANG = { ln: 'fr' }; // no voices exist for Lingala: use French ones
+  // Returns { voice, pitch } for an interviewer. Never a voice known to be the other gender while another is available.
+  function chooseVoice(p) {
+    const code = curLang();
+    const want = p.id === 'makenzie' ? 'f' : 'm';
+    const pre = VOICE_LANG[code] || code;
+    const all = ('speechSynthesis' in window ? speechSynthesis.getVoices() : []);
+    const voices = all.filter((v) => new RegExp('^' + pre, 'i').test(v.lang));
+    const known = voices.filter((v) => genderOf(v) === want);
+    const unknown = voices.filter((v) => genderOf(v) === null);
+    const spread = (list) => list[PERSON_IDS.indexOf(p.id) % list.length]; // keeps the two interviewers on different voices
+    if (code === 'en') {
+      for (let i = 0; i < p.voiceHints.length; i++) {
+        const v = voices.find((x) => x.name.indexOf(p.voiceHints[i]) !== -1 && genderOf(x) !== (want === 'f' ? 'm' : 'f'));
+        if (v) return { voice: v, pitch: p.pitch };
+      }
+      if (known.length) return { voice: known[0], pitch: p.pitch };
+      const avoid = p.avoidVoices || [];
+      const pool = unknown.filter((v) => !avoid.some((a) => v.name.indexOf(a) !== -1));
+      const list = pool.length ? pool : unknown.length ? unknown : voices;
+      return { voice: list.length ? spread(list) : null, pitch: want === 'f' ? 1.38 : 0.78 };
+    }
+    if (known.length) return { voice: known[0], pitch: want === 'f' ? 1.08 : 0.95 };
+    if (unknown.length) return { voice: unknown[0], pitch: want === 'f' ? 1.3 : 0.7 };     // gender not known: shift the pitch
+    return { voice: voices[0] || null, pitch: want === 'f' ? 1.6 : 0.5 };                    // only the other gender is installed: shift hard
+  }
+  const pickVoice = (p) => chooseVoice(p).voice;
   // Browsers often load their voice list late, so the first line can come out in the default (often deep) voice.
   function voicesReady() {
     if (!('speechSynthesis' in window) || speechSynthesis.getVoices().length) return Promise.resolve();
@@ -403,6 +485,7 @@
   // One interviewer says one line. The mouth and body animate for the whole line, with real
   // speech when sound is on and a timed silent version (captions only) when it is off or unsupported.
   async function speakLine(id, text) {
+    text = await locAsync(text);
     stopSpeaking();
     const p = PEOPLE[id];
     if (soundOn()) await voicesReady();
@@ -424,8 +507,9 @@
       setListenUi(true);
       if (soundOn()) {
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = (window.AIIC_I18N ? AIIC_I18N.speech() : 'en-US'); u.rate = p.rate; u.pitch = p.pitch;
-        const v = pickVoice(p);
+        u.lang = (window.AIIC_I18N ? AIIC_I18N.speech() : 'en-US'); u.rate = p.rate;
+        const pick = chooseVoice(p), v = pick.voice;
+        u.pitch = pick.pitch;
         if (v) u.voice = v;
         const tag = document.querySelector('[data-tag="' + id + '"]');
         if (tag) tag.title = 'Voice: ' + (v ? v.name : 'browser default');
@@ -678,7 +762,7 @@
     stopVoice();
     currentSay = spoken || '';
     say(personaId, spoken || questionText(q));
-    $('ivQuestion').textContent = spoken || (isCode ? 'Coding problem: ' + q.prompt : q);
+    setQ(spoken || (isCode ? 'Coding problem: ' + q.prompt : q));
     $('ivForm').classList.add('hidden');                 // no answering while the question is being asked
     $('ivCodeForm').classList.toggle('hidden', !isCode);
     $('ivListen').classList.toggle('hidden', !canSpeak);
@@ -694,7 +778,12 @@
       getRunner();
     }
     const lim = isCode ? 0 : limitFor(index);
-    await speakLine(personaId, spoken ? spoken : (prefix || '') + spokenText(q) + (lim ? ' You have ' + sayTime(lim) + ' to answer.' : ''));
+    if (spoken) await speakLine(personaId, spoken);
+    else if (curLang() === 'en') await speakLine(personaId, (prefix || '') + spokenText(q) + (lim ? ' You have ' + sayTime(lim) + ' to answer.' : ''));
+    else {
+      const bits = await Promise.all([prefix ? locAsync(prefix.trim()) : '', locAsync(spokenText(q)), lim ? locAsync('You have ' + sayTime(lim) + ' to answer.') : '']);
+      await speakLine(personaId, bits.filter(Boolean).join(' '));
+    }
     if (myTurn !== turn) return;
     beginAnswering(q);
   }
@@ -965,6 +1054,10 @@
       ['makenzie', 'Hi, I\'m Makenzie.'],
       ['roland', 'We\'re excited to interview you for the ' + role + ' position' + (assessment && assessment.company ? ' at ' + assessment.company : '') + '.']
     ];
+    if (curLang() !== 'en') {
+      prefetchLines(questions.filter((q) => typeof q === 'string')); // the questions, in the background
+      await prefetchLines(script.map((x) => x[1]).concat(questions.slice(0, 1).map(spokenText)));
+    }
     for (let i = 0; i < script.length; i++) {
       if (!introActive) return; // skipped
       setAsker(script[i][0]);
@@ -1144,7 +1237,7 @@
     if (kind === 'followUp' && !(canFollowUpNow(asked) && removableIndex() !== -1)) kind = 'next';
     if (kind === 'chat' && chatCount >= MAX_CHAT) kind = 'next';
     $('ivAsker').textContent = PEOPLE[who].name + ' says:';
-    $('ivQuestion').textContent = c.react;
+    setQ(c.react);
     say(who, c.react);
     await speakLine(who, c.react);
     if (myTurn !== turn) return true;
@@ -1192,7 +1285,7 @@
       for (let i = 0; i < goodbye.length; i++) {
         setAsker(goodbye[i][0]);
         $('ivAsker').textContent = PEOPLE[goodbye[i][0]].name + ' says:';
-        $('ivQuestion').textContent = goodbye[i][1];
+        setQ(goodbye[i][1]);
         await speakLine(goodbye[i][0], goodbye[i][1]);
         if (myTurn !== turn) return;
         await sleep(300);
@@ -1204,7 +1297,7 @@
     let prefix = '';
     if (askers[index] !== prevWho) {
       const handoff = pickOne(HANDOFF[prevWho]);
-      $('ivQuestion').textContent = handoff;
+      setQ(handoff);
       await speakLine(prevWho, handoff);
       if (myTurn !== turn) return;
       prefix = pickOne(TAKE_OVER[askers[index]]);
@@ -1241,7 +1334,7 @@
     const reply = await getReply(asked, text);
     if (myTurn !== turn) return;
     $('ivAsker').textContent = PEOPLE[who].name + ' says:';
-    $('ivQuestion').textContent = reply.reaction;
+    setQ(reply.reaction);
     await speakLine(who, reply.reaction);
     if (myTurn !== turn) return;
     if (reply.followUp && insertFollowUp(reply.followUp)) {
@@ -1313,7 +1406,7 @@
     $('ivCodeForm').classList.add('hidden');
     const ack = pickOne(NEUTRAL);
     $('ivAsker').textContent = PEOPLE[who].name + ' says:';
-    $('ivQuestion').textContent = ack;
+    setQ(ack);
     await speakLine(who, ack);
     if (myTurn !== turn) return;
     await advance(who);

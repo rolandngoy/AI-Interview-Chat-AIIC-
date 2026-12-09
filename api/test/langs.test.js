@@ -20,7 +20,20 @@ assert.strictEqual(L.validateConverse(Object.assign({ lang: 'pt' }, base)).value
 assert.strictEqual(F.validateAnswers({ mode: 'answers', lang: 'ru', role: 'Nurse', items: [{ id: 1, question: 'q', answer: 'a' }] }).value.lang, 'ru');
 assert.strictEqual(F.validateOverall({ mode: 'overall', lang: 'hi', role: 'Nurse', items: [{ question: 'q', grade: 'A', feedback: 'f' }] }).value.lang, 'hi');
 
+// translate mode
+assert.ok(!L.validateTranslate({ mode: 'translate', lang: 'en', texts: ['Hi'] }).ok);
+assert.ok(!L.validateTranslate({ mode: 'translate', lang: 'es', texts: [] }).ok);
+assert.ok(!L.validateTranslate({ mode: 'translate', lang: 'es', texts: [''] }).ok);
+const tv = L.validateTranslate({ mode: 'translate', lang: 'es', texts: ['Hello', 'Do you have any questions for us?'] });
+assert.ok(tv.ok && tv.value.texts.length === 2 && L.buildTranslateSystem(tv.value).includes('Spanish'));
+assert.deepStrictEqual(L.parseTranslate('{"translations":["Hola","¿Tienes preguntas?"]}', tv.value), ['Hola', '¿Tienes preguntas?']);
+assert.strictEqual(L.parseTranslate('{"translations":["Hola"]}', tv.value), null);
+
 (async function () {
+  const th = L.makeHandler({ verifyToken: async () => 'u', consumeUsage: async () => true, callModel: async () => ({ text: '{"translations":["Hola","Adiós"]}' }) });
+  const tr = await th('t', { mode: 'translate', lang: 'es', texts: ['Hello', 'Bye'] }, 10);
+  assert.deepStrictEqual(tr.body.translations, ['Hola', 'Adiós']);
+
   let seen = '';
   const h = L.makeHandler({ verifyToken: async () => 'u', consumeUsage: async () => true, callModel: async (sys) => { seen = sys; return { text: '{"reaction":"ok","followUp":null}' }; } });
   await h('t', Object.assign({ lang: 'es' }, base), 10);
