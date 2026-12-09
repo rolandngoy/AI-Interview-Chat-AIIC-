@@ -289,7 +289,10 @@
   }
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   function pickVoice(p) {
-    const voices = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang));
+    const pre = (window.AIIC_I18N ? AIIC_I18N.code() : 'en');
+    const all = speechSynthesis.getVoices();
+    const voices = all.filter((v) => new RegExp('^' + pre, 'i').test(v.lang));
+    if (pre !== 'en') return voices[0] || null; // the interviewers' named English voices do not apply to other languages
     for (let i = 0; i < p.voiceHints.length; i++) {
       const v = voices.find((x) => x.name.indexOf(p.voiceHints[i]) !== -1);
       if (v) return v;
@@ -421,7 +424,7 @@
       setListenUi(true);
       if (soundOn()) {
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-US'; u.rate = p.rate; u.pitch = p.pitch;
+        u.lang = (window.AIIC_I18N ? AIIC_I18N.speech() : 'en-US'); u.rate = p.rate; u.pitch = p.pitch;
         const v = pickVoice(p);
         if (v) u.voice = v;
         const tag = document.querySelector('[data-tag="' + id + '"]');
@@ -499,7 +502,7 @@
     const ta = $('ivAnswer');
     baseText = ta.value.trim();
     const rec = new SpeechRec();
-    rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+    rec.lang = (window.AIIC_I18N ? AIIC_I18N.speech() : 'en-US'); rec.continuous = true; rec.interimResults = true;
     let finalText = '';
     rec.onresult = function (e) {
       let interim = '';
@@ -853,7 +856,7 @@
     await Promise.all(chunks.map(async function (chunk) {
       try {
         const out = await postFeedback({
-          mode: 'answers', role: role, intern: isIntern,
+          mode: 'answers', lang: (window.AIIC_I18N ? AIIC_I18N.code() : 'en'), role: role, intern: isIntern,
           items: chunk.map((x) => ({
             id: x.i, kind: x.r.kind === 'code' ? 'code' : 'text', followUp: x.r.q.indexOf('Follow-up: ') === 0,
             question: x.r.kind === 'code' ? (x.r.prompt || cleanQ(x.r)) : cleanQ(x.r), answer: x.r.a,
@@ -875,7 +878,7 @@
     if (results.some((r) => r.feedback) && !overallInfo) {
       try {
         const out = await postFeedback({
-          mode: 'overall', role: role, intern: isIntern,
+          mode: 'overall', lang: (window.AIIC_I18N ? AIIC_I18N.code() : 'en'), role: role, intern: isIntern,
           items: results.map((r) => ({ question: cleanQ(r), grade: AIIC_GRADES.ofResult(r), feedback: r.feedback || (r.tips && r.tips[0]) || '' }))
         });
         if (my === feedbackToken && out.overall) overallInfo = out.overall;
@@ -1024,7 +1027,7 @@
         method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token },
         body: JSON.stringify({
-          interviewer: personaId, role: role, intern: isIntern, question: q, answer: answer, canFollowUp: canFollowUp,
+          interviewer: personaId, lang: (window.AIIC_I18N ? AIIC_I18N.code() : 'en'), role: role, intern: isIntern, question: q, answer: answer, canFollowUp: canFollowUp,
           // the last few spoken answers (not the one just given), so follow-ups can connect to the whole conversation
           recent: results.slice(-4, -1).filter((r) => r.kind !== 'code').map((r) => ({ q: r.q.replace(/^Follow-up: /, ''), a: r.a }))
         })
@@ -1114,7 +1117,7 @@
         method: 'POST', signal: ctl.signal,
         headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token },
         body: JSON.stringify({
-          mode: 'converse', interviewer: who, nextInterviewer: askers[index + 1] || who, role: role, intern: isIntern,
+          mode: 'converse', lang: (window.AIIC_I18N ? AIIC_I18N.code() : 'en'), interviewer: who, nextInterviewer: askers[index + 1] || who, role: role, intern: isIntern,
           question: currentSay || questionText(asked), answer: text, history: transcript.slice(-12, -2),
           nextTopic: next, nextIsClosing: next === CLOSING, topics: questions.slice(index + 1).filter((q) => typeof q === 'string' && !isChat(q) && q !== CLOSING).slice(0, 3),
           canFollowUp: canFollowUpNow(asked), canChat: chatCount < MAX_CHAT,

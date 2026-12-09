@@ -1,5 +1,6 @@
 // Pure logic for the interviewer endpoint, kept separate so it can be tested without Azure or Claude.
 const { PERSONAS } = require('./personas');
+const { normLang, langLine } = require('./langs');
 
 const LIMITS = { role: 80, question: 500, answer: 4000, recentQ: 300, recentA: 600, recentN: 3 };
 
@@ -21,7 +22,7 @@ function validate(body) {
     .filter((r) => r.q && r.a);
   return {
     ok: true,
-    value: { interviewer: body.interviewer, persona: persona, role: role, intern: body.intern === true, question: question, answer: answer, recent: recent, canFollowUp: body.canFollowUp === true }
+    value: { interviewer: body.interviewer, persona: persona, role: role, intern: body.intern === true, question: question, answer: answer, recent: recent, canFollowUp: body.canFollowUp === true, lang: normLang(body.lang) }
   };
 }
 
@@ -117,7 +118,7 @@ function validateConverse(body) {
       nextTopic: clip(body.nextTopic, 400), topics: (Array.isArray(body.topics) ? body.topics : []).slice(0, 3).map((t) => clip(t, 300)).filter(Boolean), nextIsClosing: body.nextIsClosing === true,
       nextSpeaker: other && body.nextInterviewer !== body.interviewer ? other : null,
       canFollowUp: body.canFollowUp === true, canChat: body.canChat === true,
-      remaining: Math.max(0, Math.min(40, parseInt(body.remaining, 10) || 0))
+      remaining: Math.max(0, Math.min(40, parseInt(body.remaining, 10) || 0)), lang: normLang(body.lang)
     }
   };
 }
@@ -177,6 +178,8 @@ const dayKey = (d) => (d || new Date()).toISOString().slice(0, 10);
  *   consumeUsage(uid, day, limit) -> Promise<boolean>  (false when over the daily limit)
  *   callModel(system, user) -> Promise<{ text, refused }>
  */
+const sp = (v) => { const l = langLine(v && v.lang); return l ? '\n' + l : ''; };
+
 function makeHandler(deps) {
   return async function handle(token, body, limit) {
     if (!token) return { status: 401, body: { error: 'unauthorized' } };
@@ -194,20 +197,20 @@ function makeHandler(deps) {
 
     try {
       if (gen) {
-        const go = await deps.callModel(buildGenerateSystem(v.value), buildGenerateUser(v.value));
+        const go = await deps.callModel(buildGenerateSystem(v.value) + sp(v.value), buildGenerateUser(v.value));
         if (go.refused) return { status: 200, body: { questions: [] } };
         const questions = parseGenerate(go.text, v.value);
         if (!questions) return { status: 502, body: { error: 'bad_model_output' } };
         return { status: 200, body: { questions: questions } };
       }
       if (convo) {
-        const co = await deps.callModel(buildConverseSystem(v.value), buildConverseUser(v.value));
+        const co = await deps.callModel(buildConverseSystem(v.value) + sp(v.value), buildConverseUser(v.value));
         if (co.refused) return { status: 200, body: { react: '', ask: '', type: 'next' } };
         const reply = parseConverse(co.text, v.value);
         if (!reply) return { status: 502, body: { error: 'bad_model_output', detail: String(co.text || '').slice(0, 60) } };
         return { status: 200, body: reply };
       }
-      const out = await deps.callModel(buildSystem(v.value.persona, v.value.role, v.value.intern), buildUser(v.value));
+      const out = await deps.callModel(buildSystem(v.value.persona, v.value.role, v.value.intern) + sp(v.value), buildUser(v.value));
       if (out.refused) return { status: 200, body: { reaction: '', followUp: null } };
       const reply = parseReply(out.text, v.value.canFollowUp);
       if (!reply) return { status: 502, body: { error: 'bad_model_output' } };

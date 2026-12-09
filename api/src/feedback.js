@@ -1,5 +1,6 @@
 // Pure logic for the grading endpoint: validation, prompts, output schemas and parsing.
 // Grades are A (strong) to F (failing). Kept free of Azure and Claude so it can be tested directly.
+const { normLang, langLine } = require('./langs');
 const GRADES = ['A', 'B', 'C', 'D', 'F'];
 const LIMITS = { role: 80, question: 500, answer: 4000, items: 4, overallItems: 30, line: 300, list: 4 };
 
@@ -24,7 +25,7 @@ function validateAnswers(body) {
     }
     items.push(item);
   }
-  return { ok: true, value: { role: role, intern: body.intern === true, items: items } };
+  return { ok: true, value: { role: role, intern: body.intern === true, items: items, lang: normLang(body.lang) } };
 }
 
 function answersSystem(role, intern) {
@@ -92,7 +93,7 @@ function validateOverall(body) {
   const role = clip(body.role, LIMITS.role);
   if (!role || !Array.isArray(body.items) || !body.items.length || body.items.length > LIMITS.overallItems) return { ok: false };
   const items = body.items.map((it) => ({ question: clip(it && it.question, 200), grade: grade(it && it.grade), feedback: clip(it && it.feedback, LIMITS.line) })).filter((it) => it.question && it.grade);
-  return items.length ? { ok: true, value: { role: role, intern: body.intern === true, items: items } } : { ok: false };
+  return items.length ? { ok: true, value: { role: role, intern: body.intern === true, items: items, lang: normLang(body.lang) } } : { ok: false };
 }
 
 function overallSystem(role, intern) {
@@ -129,6 +130,8 @@ function parseOverall(text) {
 /**
  * deps: verifyToken(token) -> uid, consumeUsage(uid, day, limit) -> bool, callModel(system, user, schema) -> { text, refused }
  */
+const sp = (v) => { const l = langLine(v.lang); return l ? '\n' + l : ''; };
+
 function makeFeedbackHandler(deps) {
   return async function handle(token, body, limit, day) {
     if (!token) return { status: 401, body: { error: 'unauthorized' } };
@@ -144,12 +147,12 @@ function makeFeedbackHandler(deps) {
 
     try {
       if (a.ok) {
-        const out = await deps.callModel(answersSystem(a.value.role, a.value.intern), answersUser(a.value.items), ANSWERS_SCHEMA);
+        const out = await deps.callModel(answersSystem(a.value.role, a.value.intern) + sp(a.value), answersUser(a.value.items), ANSWERS_SCHEMA);
         if (out.refused) return { status: 502, body: { error: 'refused' } };
         const parsed = parseAnswers(out.text, a.value.items.map((i) => i.id));
         return parsed ? { status: 200, body: { answers: parsed } } : { status: 502, body: { error: 'bad_model_output' } };
       }
-      const out = await deps.callModel(overallSystem(o.value.role, o.value.intern), overallUser(o.value.items), OVERALL_SCHEMA);
+      const out = await deps.callModel(overallSystem(o.value.role, o.value.intern) + sp(o.value), overallUser(o.value.items), OVERALL_SCHEMA);
       if (out.refused) return { status: 502, body: { error: 'refused' } };
       const parsed = parseOverall(out.text);
       return parsed ? { status: 200, body: { overall: parsed } } : { status: 502, body: { error: 'bad_model_output' } };
