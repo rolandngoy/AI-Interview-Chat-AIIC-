@@ -1,6 +1,6 @@
 /* =========================================================
    AI Interview Chat — languages
-   - The ten most widely spoken languages. The user picks one after logging in (asked once per account),
+   - The most widely spoken languages. The user picks one after logging in (asked once per account),
      and can change it any time with the language box in the corner.
    - English is built in (EN below). Other languages load from lang/<code>.js, which maps the same ids to text.
    - Text is swapped in place: any text, placeholder, aria-label or title that matches an English entry is
@@ -18,7 +18,13 @@
     { code: 'bn', name: 'বাংলা', speech: 'bn-BD' },
     { code: 'pt', name: 'Português', speech: 'pt-BR' },
     { code: 'ru', name: 'Русский', speech: 'ru-RU' },
-    { code: 'ur', name: 'اردو', speech: 'ur-PK', rtl: true }
+    { code: 'ur', name: 'اردو', speech: 'ur-PK', rtl: true },
+    { code: 'de', name: 'Deutsch', speech: 'de-DE' },
+    { code: 'id', name: 'Bahasa Indonesia', speech: 'id-ID' },
+    { code: 'ja', name: '日本語', speech: 'ja-JP' },
+    { code: 'tr', name: 'Türkçe', speech: 'tr-TR' },
+    { code: 'vi', name: 'Tiếng Việt', speech: 'vi-VN' },
+    { code: 'ko', name: '한국어', speech: 'ko-KR' }
   ];
   const byCode = (c) => LANGS.find((l) => l.code === c);
   const KEY = 'aiic_lang';
