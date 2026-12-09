@@ -51,7 +51,7 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if signedIn() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['code'])
-        && request.resource.data.code in ['en','zh','hi','es','ar','fr','bn','pt','ru','ur','de','id','ja','tr','vi','ko'];
+        && request.resource.data.code in ['en','zh','hi','es','ar','fr','bn','pt','ru','ur','de','id','ja','tr','vi','ko','ln','sw','it','pl'];
     }
 
     match /users/{uid}/sessions/{sessionId} {

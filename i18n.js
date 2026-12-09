@@ -24,7 +24,11 @@
     { code: 'ja', name: '日本語', speech: 'ja-JP' },
     { code: 'tr', name: 'Türkçe', speech: 'tr-TR' },
     { code: 'vi', name: 'Tiếng Việt', speech: 'vi-VN' },
-    { code: 'ko', name: '한국어', speech: 'ko-KR' }
+    { code: 'ko', name: '한국어', speech: 'ko-KR' },
+    { code: 'ln', name: 'Lingála', speech: 'fr-CD' },
+    { code: 'sw', name: 'Kiswahili', speech: 'sw-KE' },
+    { code: 'it', name: 'Italiano', speech: 'it-IT' },
+    { code: 'pl', name: 'Polski', speech: 'pl-PL' }
   ];
   const byCode = (c) => LANGS.find((l) => l.code === c);
   const KEY = 'aiic_lang';
