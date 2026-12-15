@@ -1287,7 +1287,7 @@
   };
   const TAKE_OVER = {
     makenzie: ['Sure! ', 'Happy to. ', 'Absolutely. '],
-    roland: ['Thanks, Makenzie. ', 'Sure. ', 'Alright. ']
+    roland: ['Thank you Makenzie. ', 'Sure. ', 'Alright. ']
   };
 
   // Moves to the next question, with a hand-off between the two interviewers; or wraps up.
