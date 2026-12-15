@@ -32,7 +32,8 @@
   ];
   const CLOSING = 'Do you have any questions for us?';
   const MORE = 'Is there anything else you would like to ask us?';
-  const TOTAL = 15;
+  const TOTAL = 15;      // the most questions; practice interviews let the candidate pick 5 to 15
+  let total = TOTAL;
 
   const BY_CATEGORY = {
     tech: [
@@ -135,7 +136,7 @@
   function pick(arr, n) {
     const a = arr.slice();
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
-    return a.slice(0, n);
+    return a.slice(0, Math.max(0, n));
   }
 
   // 15 questions: intro, motivation, 12 mixed (role-specific, field-related and
@@ -161,7 +162,7 @@
   ];
   function buildInternQuestions() {
     const coding = window.AIIC_CODE && AIIC_CODE.isCodingRole(role);
-    const MID = TOTAL - 3 - (coding ? 1 : 0);
+    const MID = total - 3 - (coding ? 1 : 0);
     let specific = pick((window.AIIC_ROLE_QUESTIONS || {})[role] || [], 5);
     if (!specific.length) {
       specific = [
@@ -183,7 +184,7 @@
     if (assessment) return assessment.questions.slice();
     if (isIntern) return buildInternQuestions();
     const coding = window.AIIC_CODE && AIIC_CODE.isCodingRole(role);
-    const MID = TOTAL - 3 - (coding ? 1 : 0);
+    const MID = total - 3 - (coding ? 1 : 0);
     const behavioralPool = GENERAL.slice(1);
     let specific = pick((window.AIIC_ROLE_QUESTIONS || {})[role] || [], 5);
     if (!specific.length) {
@@ -1028,6 +1029,8 @@
     AIIC_STAGE.setCaption('', '');
     $('ivBegin').classList.remove('hidden');
     $('stageStart').classList.remove('is-intro');
+    $('ivNumQWrap').classList.toggle('hidden', !!assessment || resuming);
+    try { const sv = parseInt(localStorage.getItem('aiic_numq'), 10); if (sv >= 5 && sv <= TOTAL) $('ivNumQ').value = String(sv); } catch (e) {}
     AIIC_STAGE.startOverlay(true);
     show('none');
     $('ivCount').textContent = resuming ? 'Welcome back' : 'Ready when you are';
@@ -1047,6 +1050,14 @@
       return;
     }
     introActive = true;
+    if (!assessment) { // practice: the candidate chose how many questions they want (5 to 15)
+      const n = Math.max(5, Math.min(TOTAL, parseInt($('ivNumQ').value, 10) || TOTAL));
+      try { localStorage.setItem('aiic_numq', String(n)); } catch (e) {}
+      total = n;
+      questions = [GREETING].concat(buildQuestions());
+      askers = questions.map((_, i) => (i % 2 === 0 ? 'roland' : 'makenzie'));
+    }
+    $('ivNumQWrap').classList.add('hidden');
     $('ivBegin').classList.add('hidden');
     $('stageStart').classList.add('is-intro');
     const first = String(user.name || '').trim().split(/\s+/)[0] || String(user.email || '').split('@')[0] || 'there';

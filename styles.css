@@ -1289,3 +1289,6 @@ body.is-assessment #ivFeedbackStatus, body.is-assessment #ivRetryFeedback { disp
 .ca-int.is-locked .ca-chip { cursor: pointer; }
 .ca-brand-note { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--ca-soft); color: var(--ca-ink); font-size: 14px; line-height: 1.5; }
 .ca-brand-note .btn { margin-left: 8px; }
+
+.stage-numq { display: flex; align-items: center; gap: 10px; color: #FFFFFF; font-size: 15px; font-weight: 600; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.stage-numq select { font: inherit; padding: 6px 10px; border-radius: 8px; border: 0; background: var(--accent); color: var(--bg); cursor: pointer; }
