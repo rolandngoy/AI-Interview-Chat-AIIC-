@@ -1286,7 +1286,7 @@
     makenzie: ['Thanks! Roland, go ahead.', 'Great. Roland, over to you.', 'Thank you. Roland?']
   };
   const TAKE_OVER = {
-    makenzie: ['Sure! ', 'Happy to. ', 'Absolutely. '],
+    makenzie: ['Thank you Roland. ', 'Sure! ', 'Happy to. '],
     roland: ['Thank you Makenzie. ', 'Sure. ', 'Alright. ']
   };
 
