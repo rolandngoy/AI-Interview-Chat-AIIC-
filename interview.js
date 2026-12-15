@@ -31,6 +31,7 @@
     'Tell me about something you are proud of that you accomplished at work or school.'
   ];
   const CLOSING = 'Do you have any questions for us?';
+  const MORE = 'Is there anything else you would like to ask us?';
   const TOTAL = 15;
 
   const BY_CATEGORY = {
@@ -1000,7 +1001,7 @@
   function start(fresh) {
     const saved = fresh === true ? null : loadProgress();
     if (fresh === true) clearProgress();
-    chatQs = new Set(); chatCount = 0; transcript = []; currentSay = '';
+    chatQs = new Set(); chatCount = 0; closingRounds = 0; transcript = []; currentSay = '';
     questions = saved ? saved.questions : (assessment ? buildQuestions() : [GREETING].concat(buildQuestions()));
     if (!saved && !assessment) chatQs.add(GREETING);
     index = 0;
@@ -1166,7 +1167,7 @@
     return ranked[0] || '';
   }
   function localReply(q, text, canFollowUp) {
-    if (q === CLOSING) return { reaction: 'Thanks for asking. We will wrap up there.', followUp: null };
+    if (q === CLOSING || q === MORE) return { reaction: 'Thanks for asking. We will wrap up there.', followUp: null };
     const wc = wordCount(text), hasNumber = /\d/.test(text);
     const detail = keyDetail(text);
     const reaction = detail && wc >= 12
@@ -1196,8 +1197,26 @@
 
   // The conversational AI interviewer: reacts to what the candidate really said (including personal things like
   // "I'm having a bad day"), then asks the next question in its own words. Returns null to use the scripted reply.
+  const NO_MORE = /^\s*(no\b|nope|nah|nothing|none|not really|that'?s (all|it)|i'?m (good|fine|all set)|all good|no,? thank)/i;
+  let closingRounds = 0;
+  // The candidate asked a question at the end: the AI interviewer answers it. Returns { answer, done } or null.
+  async function answerQuestion(text, who) {
+    if (aiOff || !window.AIIC_AUTH || !AIIC_AUTH.configured || !AIIC_AUTH.auth || !AIIC_AUTH.auth.currentUser) return null;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    try {
+      const token = await AIIC_AUTH.auth.currentUser.getIdToken();
+      const res = await fetch('/api/interviewer', {
+        method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'X-Firebase-Token': token },
+        body: JSON.stringify({ mode: 'answer', lang: curLang(), interviewer: who, role: role, intern: isIntern, text: text, history: transcript.slice(-9, -1) })
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) { return null; } finally { clearTimeout(timer); }
+  }
+
   async function getConversation(asked, text, who) {
-    if (assessment || asked === CLOSING) return null;
+    if (assessment || asked === CLOSING || asked === MORE) return null;
     if (aiOff) { aiNote('The AI interviewer is off for this interview (daily limit reached or signed out), so these questions are prepared ones.'); return null; }
     if (!window.AIIC_AUTH || !AIIC_AUTH.configured || !AIIC_AUTH.auth || !AIIC_AUTH.auth.currentUser) { aiNote('You are not signed in with an account, so the AI interviewer is off.'); return null; }
     const next = questions[index + 1];
@@ -1326,6 +1345,28 @@
     }
     $('ivForm').classList.add('hidden');
     $('ivAsker').textContent = PEOPLE[who].name + ' is thinking…';
+
+    if ((asked === CLOSING || asked === MORE) && !assessment && !NO_MORE.test(text) && closingRounds < 5) {
+      closingRounds++;
+      const r = await answerQuestion(text, who);
+      if (myTurn !== turn) return;
+      if (r && r.answer) {
+        $('ivAsker').textContent = PEOPLE[who].name + ' says:';
+        say(who, r.answer);
+        setQ(r.answer);
+        await speakLine(who, r.answer);
+        if (myTurn !== turn) return;
+        if (!r.done) {
+          questions.splice(index + 1, 0, MORE); askers.splice(index + 1, 0, who === 'roland' ? 'makenzie' : 'roland');
+          chatQs.add(MORE);
+          index++;
+          await showQuestion('');
+          return;
+        }
+      }
+      await advance(who);
+      return;
+    }
 
     const convo = await getConversation(asked, text, who);
     if (myTurn !== turn) return;

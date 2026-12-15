@@ -55,3 +55,17 @@ assert.strictEqual(L.parseTranslate('{"translations":["Hola"]}', tv.value), null
   });
   console.log('langs tests passed');
 })();
+
+// answer mode: the candidate's closing questions are answered by the interviewer
+(function () {
+  const L = require('../src/lib');
+  assert.ok(!L.validateAnswerQ({ mode: 'answer', interviewer: 'roland', role: 'Nurse' }).ok);
+  assert.ok(!L.validateAnswerQ({ mode: 'answer', interviewer: 'bob', role: 'Nurse', text: 'hi?' }).ok);
+  const ok = L.validateAnswerQ({ mode: 'answer', interviewer: 'makenzie', role: 'Nurse', text: 'What is a typical day?', lang: 'fr' });
+  assert.ok(ok.ok && ok.value.lang === 'fr');
+  assert.ok(/never invent facts/.test(L.buildAnswerSystem(ok.value)));
+  assert.deepStrictEqual(L.parseAnswerQ('{"answer":"Busy.","done":false}'), { answer: 'Busy.', done: false });
+  assert.strictEqual(L.parseAnswerQ('nope'), null);
+  const h = L.makeHandler({ verifyToken: async () => 'u', consumeUsage: async () => true, callModel: async () => ({ text: '{"answer":"Shifts vary.","done":false}' }) });
+  h('t', { mode: 'answer', interviewer: 'roland', role: 'Nurse', text: 'Hours?' }, 5).then((r) => { assert.strictEqual(r.status, 200); assert.strictEqual(r.body.answer, 'Shifts vary.'); console.log('answer mode tests passed'); });
+})();
