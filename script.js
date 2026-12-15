@@ -125,6 +125,7 @@
   }
 
   function typeQuestion(text) {
+    if (window.AIIC_I18N) text = AIIC_I18N.t(text); // typed one letter at a time, so translate the whole line first
     clearInterval(typeTimer);
     questionEl.textContent = '';
     show(caretEl, true);

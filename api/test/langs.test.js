@@ -48,7 +48,7 @@ assert.strictEqual(L.parseTranslate('{"translations":["Hola"]}', tv.value), null
   const ids = Object.keys(en);
   assert.ok(ids.length > 50);
   Object.keys(NAMES).filter((c) => c !== 'en').forEach(function (c) {
-    let dict; const AIIC_I18N = { add: (code, d) => { dict = d; } };
+    let dict = {}; const AIIC_I18N = { add: (code, d) => { dict = Object.assign(dict, d); } };
     new Function('AIIC_I18N', fs.readFileSync(path.join(root, 'lang', c + '.js'), 'utf8'))(AIIC_I18N);
     assert.deepStrictEqual(Object.keys(dict).sort(), ids.slice().sort(), c + ' ids');
     ids.forEach((i) => assert.ok(dict[i] && dict[i].trim(), c + ' ' + i));
