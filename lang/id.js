@@ -429,3 +429,25 @@ AIIC_I18N.add("id", {
  "h99": "Dampak",
  "h100": "Relevansi"
 });
+
+// refund policy
+AIIC_I18N.add("id", {
+ "r1": "Kebijakan pengembalian dana — AI Interview Chat",
+ "r2": "Kebijakan pengembalian dana",
+ "r3": "Terakhir diperbarui 1 Desember 2026",
+ "r4": "Kebijakan ini mencakup paket Pro berbayar untuk perusahaan. Wawancara latihan dan paket perusahaan Gratis tidak dikenai biaya, jadi tidak ada yang perlu dikembalikan.",
+ "r5": "Batalkan kapan saja",
+ "r6": "Anda dapat membatalkan Pro kapan saja melalui Tagihan & Paket → Kelola langganan. Setelah dibatalkan, Anda tetap memiliki Pro sampai akhir periode yang sudah dibayar. Setelah itu akun Anda kembali ke paket Gratis dan tidak ditagih lagi.",
+ "r7": "Pengembalian dana 7 hari untuk pembayaran pertama",
+ "r8": "Jika Anda tidak puas dengan Pro, minta pengembalian dana dalam 7 hari sejak pembayaran pertama dan kami akan mengembalikan pembayaran itu sepenuhnya. Berlaku untuk paket bulanan maupun tahunan.",
+ "r9": "Setelah 7 hari",
+ "r10": "Paket bulanan: perpanjangan tidak dikembalikan, tetapi Anda dapat membatalkan sebelum perpanjangan berikutnya untuk menghindarinya.",
+ "r11": "Paket tahunan: setelah 7 hari pertama kami tidak mengembalikan sisa bulan, dan Anda tetap memiliki Pro hingga tahun berakhir.",
+ "r12": "Kesalahan dan tagihan ganda",
+ "r13": "Jika Anda ditagih dua kali, ditagih setelah membatalkan, atau ditagih dengan jumlah yang salah, beri tahu kami dan kami akan memperbaikinya serta mengembalikan selisihnya.",
+ "r14": "Cara meminta pengembalian dana",
+ "r15": "Kirim email ke",
+ "r16": ". Sertakan email akun perusahaan Anda dan tanggal penagihan. Pengembalian dana yang disetujui kembali ke kartu asal melalui Stripe dan biasanya muncul dalam 5 sampai 10 hari kerja, tergantung bank Anda.",
+ "r17": "Pembayaran",
+ "r18": "Pembayaran diproses oleh Stripe. Data kartu Anda tidak pernah disimpan oleh AI Interview Chat. Anda dapat memperbarui kartu dan mengunduh faktur dari Kelola langganan."
+});

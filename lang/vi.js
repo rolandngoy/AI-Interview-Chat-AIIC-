@@ -429,3 +429,25 @@ AIIC_I18N.add("vi", {
  "h99": "Tác động",
  "h100": "Mức liên quan"
 });
+
+// refund policy
+AIIC_I18N.add("vi", {
+ "r1": "Chính sách hoàn tiền — AI Interview Chat",
+ "r2": "Chính sách hoàn tiền",
+ "r3": "Cập nhật lần cuối ngày 1 tháng 12 năm 2026",
+ "r4": "Chính sách này áp dụng cho gói Pro trả phí dành cho doanh nghiệp. Phỏng vấn luyện tập và gói doanh nghiệp Miễn phí không mất phí, nên không có gì để hoàn lại.",
+ "r5": "Hủy bất cứ lúc nào",
+ "r6": "Bạn có thể hủy Pro bất kỳ lúc nào từ Thanh toán & Gói → Quản lý đăng ký. Khi hủy, bạn vẫn giữ Pro đến hết kỳ đã thanh toán. Sau đó tài khoản trở về gói Miễn phí và bạn không bị tính phí nữa.",
+ "r7": "Hoàn tiền trong 7 ngày cho lần thanh toán đầu tiên",
+ "r8": "Nếu bạn không hài lòng với Pro, hãy yêu cầu hoàn tiền trong vòng 7 ngày kể từ lần thanh toán đầu tiên và chúng tôi sẽ hoàn lại toàn bộ khoản đó. Áp dụng cho cả gói tháng và gói năm.",
+ "r9": "Sau 7 ngày",
+ "r10": "Gói tháng: các lần gia hạn không được hoàn tiền, nhưng bạn có thể hủy trước kỳ gia hạn tiếp theo để tránh bị tính.",
+ "r11": "Gói năm: sau 7 ngày đầu chúng tôi không hoàn lại các tháng còn lại, và bạn giữ Pro đến hết năm.",
+ "r12": "Nhầm lẫn và bị tính phí hai lần",
+ "r13": "Nếu bạn bị tính phí hai lần, bị tính phí sau khi hủy, hoặc bị tính sai số tiền, hãy báo cho chúng tôi để chúng tôi sửa và hoàn lại phần chênh lệch.",
+ "r14": "Cách yêu cầu hoàn tiền",
+ "r15": "Gửi email cho chúng tôi tại",
+ "r16": ". Nêu rõ email của tài khoản doanh nghiệp và ngày bị tính phí. Các khoản hoàn tiền được duyệt sẽ quay về thẻ gốc qua Stripe và thường hiển thị trong 5 đến 10 ngày làm việc, tùy ngân hàng của bạn.",
+ "r17": "Thanh toán",
+ "r18": "Thanh toán được xử lý bởi Stripe. AI Interview Chat không bao giờ lưu thông tin thẻ của bạn. Bạn có thể cập nhật thẻ và tải hóa đơn từ Quản lý đăng ký."
+});

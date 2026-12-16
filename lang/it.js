@@ -429,3 +429,25 @@ AIIC_I18N.add("it", {
  "h99": "Impatto",
  "h100": "Pertinenza"
 });
+
+// refund policy
+AIIC_I18N.add("it", {
+ "r1": "Politica di rimborso — AI Interview Chat",
+ "r2": "Politica di rimborso",
+ "r3": "Ultimo aggiornamento: 1 dicembre 2026",
+ "r4": "Questa politica riguarda il piano Pro a pagamento per le aziende. I colloqui di prova e il piano aziendale gratuito non costano nulla, quindi non c'è nulla da rimborsare.",
+ "r5": "Annulla in qualsiasi momento",
+ "r6": "Puoi annullare Pro in qualsiasi momento da Fatturazione e piano → Gestisci abbonamento. Quando annulli, mantieni Pro fino alla fine del periodo già pagato. Dopo, il tuo account torna al piano gratuito e non ti verrà più addebitato nulla.",
+ "r7": "Rimborso entro 7 giorni sul primo pagamento",
+ "r8": "Se Pro non ti soddisfa, chiedi il rimborso entro 7 giorni dal primo pagamento e lo rimborseremo per intero. Vale sia per i piani mensili sia per quelli annuali.",
+ "r9": "Dopo 7 giorni",
+ "r10": "Piano mensile: i rinnovi non vengono rimborsati, ma puoi annullare prima del rinnovo successivo per evitarlo.",
+ "r11": "Piano annuale: dopo i primi 7 giorni non rimborsiamo i mesi rimanenti e mantieni Pro fino alla fine dell'anno.",
+ "r12": "Errori e doppi addebiti",
+ "r13": "Se ti è stato addebitato due volte, dopo l'annullamento o un importo sbagliato, faccelo sapere: correggeremo e rimborseremo la differenza.",
+ "r14": "Come chiedere un rimborso",
+ "r15": "Scrivici a",
+ "r16": ". Indica l'e-mail del tuo account aziendale e la data dell'addebito. I rimborsi approvati tornano sulla carta originale tramite Stripe e di solito compaiono entro 5-10 giorni lavorativi, a seconda della banca.",
+ "r17": "Pagamenti",
+ "r18": "I pagamenti sono elaborati da Stripe. I dati della tua carta non vengono mai memorizzati da AI Interview Chat. Puoi aggiornare la carta e scaricare le fatture da Gestisci abbonamento."
+});

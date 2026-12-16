@@ -429,3 +429,25 @@ AIIC_I18N.add("fr", {
  "h99": "Impact",
  "h100": "Pertinence"
 });
+
+// refund policy
+AIIC_I18N.add("fr", {
+ "r1": "Politique de remboursement — AI Interview Chat",
+ "r2": "Politique de remboursement",
+ "r3": "Dernière mise à jour : 1er décembre 2026",
+ "r4": "Cette politique couvre l'offre Pro payante pour les entreprises. Les entretiens d'entraînement et l'offre gratuite pour les entreprises ne coûtent rien, il n'y a donc rien à rembourser.",
+ "r5": "Annulez à tout moment",
+ "r6": "Vous pouvez annuler Pro à tout moment depuis Facturation et offre → Gérer l'abonnement. Si vous annulez, vous gardez Pro jusqu'à la fin de la période déjà payée. Ensuite, votre compte repasse à l'offre gratuite et vous n'êtes plus débité.",
+ "r7": "Remboursement sous 7 jours sur votre premier paiement",
+ "r8": "Si Pro ne vous convient pas, demandez un remboursement dans les 7 jours suivant votre premier paiement et nous vous rembourserons ce paiement intégralement. Cela s'applique aux offres mensuelles comme annuelles.",
+ "r9": "Après 7 jours",
+ "r10": "Offre mensuelle : les renouvellements ne sont pas remboursés, mais vous pouvez annuler avant le prochain renouvellement pour l'éviter.",
+ "r11": "Offre annuelle : après les 7 premiers jours, nous ne remboursons pas les mois restants, et vous gardez Pro jusqu'à la fin de l'année.",
+ "r12": "Erreurs et double facturation",
+ "r13": "Si vous avez été débité deux fois, débité après votre annulation ou d'un mauvais montant, dites-le-nous : nous corrigerons et rembourserons la différence.",
+ "r14": "Comment demander un remboursement",
+ "r15": "Écrivez-nous à",
+ "r16": ". Indiquez l'e-mail de votre compte entreprise et la date du prélèvement. Les remboursements approuvés retournent sur la carte d'origine via Stripe et apparaissent généralement sous 5 à 10 jours ouvrés, selon votre banque.",
+ "r17": "Paiements",
+ "r18": "Les paiements sont traités par Stripe. AI Interview Chat ne conserve jamais les données de votre carte. Vous pouvez mettre à jour votre carte et télécharger vos factures depuis Gérer l'abonnement."
+});

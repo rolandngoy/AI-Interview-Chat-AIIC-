@@ -429,3 +429,25 @@ AIIC_I18N.add("ln", {
  "h99": "Bopusi",
  "h100": "Bosikisiki"
 });
+
+// refund policy
+AIIC_I18N.add("ln", {
+ "r1": "Mibeko ya kozongisa mbongo — AI Interview Chat",
+ "r2": "Mibeko ya kozongisa mbongo",
+ "r3": "Ebongolami nsima mokolo ya 1 Sanza ya zomi na mibale 2026",
+ "r4": "Mibeko oyo etali plan Pro oyo bafutaka mpo na ba société. Bosolo ya komekana mpe plan ya société ya Ofele efutamaka te, boye eloko ya kozongisa ezali te.",
+ "r5": "Longola tango nyonso",
+ "r6": "Okoki kolongola Pro tango nyonso na Kofuta mpe Plan → Kokamba abonnement. Soki olongoli, ozali kobombana na Pro kino nsuka ya tango osili kofuta. Na nsima konti na yo ezongi na plan ya Ofele, mpe bakofutisa yo lisusu te.",
+ "r7": "Kozongisa mbongo na mikolo 7 mpo na futa na yo ya liboso",
+ "r8": "Soki Pro esepelisi yo te, senga kozongisa mbongo na kati ya mikolo 7 uta futa na yo ya liboso mpe tokozongisa futa yango mobimba. Oyo esalemaka mpo na ba plan ya sanza mpe ya mbula.",
+ "r9": "Nsima ya mikolo 7",
+ "r10": "Plan ya sanza: ba renouvellement ezongisami te, kasi okoki kolongola liboso ya renouvellement oyo ekoya mpo na kokima yango.",
+ "r11": "Plan ya mbula: nsima ya mikolo 7 ya liboso tozongisaka sanza oyo etikali te, mpe ozali kobombana na Pro kino mbula esila.",
+ "r12": "Mabunga mpe kofutisama mbala mibale",
+ "r13": "Soki bafutisaki yo mbala mibale, nsima ya kolongola, to motango ya mabe, loba na biso mpe tokobongisa mpe tokozongisa ndenge ezali.",
+ "r14": "Ndenge ya kosenga kozongisa mbongo",
+ "r15": "Tindelá biso mokanda na",
+ "r16": ". Kotisa e-mail ya konti ya société na yo mpe mokolo ya kofutisama. Mbongo ya kozongisa oyo endimami ezongaka na carte ya liboso na nzela ya Stripe mpe emonanaka mbala mingi na kati ya mikolo 5 tii 10 ya mosala, engebene na banki na yo.",
+ "r17": "Kofuta",
+ "r18": "Kofuta esalemaka na Stripe. AI Interview Chat ebombaka makambo ya carte na yo soko moko te. Okoki kobongola carte na yo mpe kozwa ba facture na Kokamba abonnement."
+});

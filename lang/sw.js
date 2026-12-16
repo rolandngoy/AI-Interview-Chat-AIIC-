@@ -429,3 +429,25 @@ AIIC_I18N.add("sw", {
  "h99": "Athari",
  "h100": "Umuhimu"
 });
+
+// refund policy
+AIIC_I18N.add("sw", {
+ "r1": "Sera ya kurejesha pesa — AI Interview Chat",
+ "r2": "Sera ya kurejesha pesa",
+ "r3": "Ilisasishwa mara ya mwisho tarehe 1 Desemba 2026",
+ "r4": "Sera hii inahusu mpango wa Pro unaolipiwa kwa kampuni. Usaili wa mazoezi na mpango wa kampuni wa Bure hauna gharama, kwa hivyo hakuna cha kurejeshwa.",
+ "r5": "Ghairi wakati wowote",
+ "r6": "Unaweza kughairi Pro wakati wowote kupitia Malipo na Mpango → Dhibiti usajili. Ukighairi, unaendelea kuwa na Pro hadi mwisho wa kipindi ulichokwisha kulipia. Baada ya hapo akaunti yako inarudi kwenye mpango wa Bure, na hutatozwa tena.",
+ "r7": "Kurejeshewa pesa ndani ya siku 7 kwa malipo yako ya kwanza",
+ "r8": "Ikiwa huridhiki na Pro, omba kurejeshewa pesa ndani ya siku 7 tangu malipo yako ya kwanza na tutarejesha malipo hayo yote. Hii inatumika kwa mipango ya kila mwezi na ya mwaka.",
+ "r9": "Baada ya siku 7",
+ "r10": "Mpango wa kila mwezi: upyaishaji hautarejeshwa pesa, lakini unaweza kughairi kabla ya upyaishaji unaofuata ili kuuepuka.",
+ "r11": "Mpango wa mwaka: baada ya siku 7 za kwanza haturejeshi miezi iliyobaki, na unaendelea kuwa na Pro hadi mwaka uishe.",
+ "r12": "Makosa na kutozwa mara mbili",
+ "r13": "Ikiwa ulitozwa mara mbili, ulitozwa baada ya kughairi, au ulitozwa kiasi kisicho sahihi, tuambie nasi tutarekebisha na kurejesha tofauti.",
+ "r14": "Jinsi ya kuomba kurejeshewa pesa",
+ "r15": "Tuandikie barua pepe kwa",
+ "r16": ". Jumuisha barua pepe ya akaunti ya kampuni yako na tarehe ya kutozwa. Marejesho yaliyoidhinishwa hurudi kwenye kadi ya awali kupitia Stripe na kwa kawaida huonekana ndani ya siku 5 hadi 10 za kazi, kulingana na benki yako.",
+ "r17": "Malipo",
+ "r18": "Malipo huchakatwa na Stripe. Taarifa za kadi yako hazihifadhiwi kamwe na AI Interview Chat. Unaweza kusasisha kadi yako na kupakua ankara kutoka Dhibiti usajili."
+});

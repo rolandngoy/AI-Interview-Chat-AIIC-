@@ -429,3 +429,25 @@ AIIC_I18N.add("tr", {
  "h99": "Etki",
  "h100": "İlgi"
 });
+
+// refund policy
+AIIC_I18N.add("tr", {
+ "r1": "İade politikası — AI Interview Chat",
+ "r2": "İade politikası",
+ "r3": "Son güncelleme: 1 Aralık 2026",
+ "r4": "Bu politika, şirketler için ücretli Pro planını kapsar. Alıştırma mülakatları ve ücretsiz şirket planı ücretsizdir, bu nedenle iade edilecek bir şey yoktur.",
+ "r5": "İstediğiniz zaman iptal edin",
+ "r6": "Pro'yu istediğiniz zaman Faturalandırma ve Plan → Aboneliği yönet bölümünden iptal edebilirsiniz. İptal ettiğinizde, zaten ödediğiniz dönemin sonuna kadar Pro'yu kullanmaya devam edersiniz. Ardından hesabınız Ücretsiz plana döner ve tekrar ücret alınmaz.",
+ "r7": "İlk ödemenizde 7 günlük iade",
+ "r8": "Pro'dan memnun değilseniz, ilk ödemenizden sonraki 7 gün içinde iade isteyin; o ödemeyi tamamen iade edelim. Bu, hem aylık hem yıllık planlar için geçerlidir.",
+ "r9": "7 günden sonra",
+ "r10": "Aylık plan: yenilemeler iade edilmez, ancak yenilemeden önce iptal ederek bundan kaçınabilirsiniz.",
+ "r11": "Yıllık plan: ilk 7 günden sonra kalan aylar iade edilmez ve Pro'yu yıl sonuna kadar kullanırsınız.",
+ "r12": "Hatalar ve çift ücretlendirme",
+ "r13": "Size iki kez ücret alındıysa, iptalden sonra ücret alındıysa veya yanlış tutar çekildiyse bize bildirin; düzeltip farkı iade edelim.",
+ "r14": "İade nasıl istenir",
+ "r15": "Bize şu adresten e-posta gönderin:",
+ "r16": ". Şirket hesabınızın e-postasını ve ücretin tarihini ekleyin. Onaylanan iadeler Stripe aracılığıyla ilk karta geri gider ve bankanıza bağlı olarak genellikle 5 ila 10 iş günü içinde görünür.",
+ "r17": "Ödemeler",
+ "r18": "Ödemeler Stripe tarafından işlenir. Kart bilgileriniz AI Interview Chat tarafından asla saklanmaz. Kartınızı güncelleyebilir ve faturaları Aboneliği yönet bölümünden indirebilirsiniz."
+});

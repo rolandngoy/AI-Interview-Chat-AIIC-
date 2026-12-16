@@ -429,3 +429,25 @@ AIIC_I18N.add("de", {
  "h99": "Wirkung",
  "h100": "Relevanz"
 });
+
+// refund policy
+AIIC_I18N.add("de", {
+ "r1": "Rückerstattungsrichtlinie — AI Interview Chat",
+ "r2": "Rückerstattungsrichtlinie",
+ "r3": "Zuletzt aktualisiert am 1. Dezember 2026",
+ "r4": "Diese Richtlinie gilt für den kostenpflichtigen Pro-Tarif für Unternehmen. Übungsinterviews und der kostenlose Unternehmenstarif kosten nichts, daher gibt es nichts zu erstatten.",
+ "r5": "Jederzeit kündigen",
+ "r6": "Sie können Pro jederzeit unter Abrechnung & Tarif → Abo verwalten kündigen. Nach der Kündigung behalten Sie Pro bis zum Ende des bereits bezahlten Zeitraums. Danach kehrt Ihr Konto zum kostenlosen Tarif zurück und es wird nichts mehr abgebucht.",
+ "r7": "7 Tage Rückerstattung auf Ihre erste Zahlung",
+ "r8": "Wenn Sie mit Pro nicht zufrieden sind, beantragen Sie innerhalb von 7 Tagen nach Ihrer ersten Zahlung eine Rückerstattung, und wir erstatten diese Zahlung vollständig. Das gilt für Monats- und Jahrestarife.",
+ "r9": "Nach 7 Tagen",
+ "r10": "Monatstarif: Verlängerungen werden nicht erstattet, aber Sie können vor der nächsten Verlängerung kündigen, um sie zu vermeiden.",
+ "r11": "Jahrestarif: Nach den ersten 7 Tagen erstatten wir die verbleibenden Monate nicht, und Sie behalten Pro bis zum Ende des Jahres.",
+ "r12": "Fehler und doppelte Abbuchungen",
+ "r13": "Wenn Ihnen etwas doppelt, nach der Kündigung oder in falscher Höhe abgebucht wurde, sagen Sie uns Bescheid. Wir korrigieren es und erstatten die Differenz.",
+ "r14": "So beantragen Sie eine Rückerstattung",
+ "r15": "Schreiben Sie uns an",
+ "r16": ". Geben Sie die E-Mail-Adresse Ihres Unternehmenskontos und das Datum der Abbuchung an. Genehmigte Rückerstattungen gehen über Stripe auf die ursprüngliche Karte zurück und erscheinen je nach Bank meist innerhalb von 5 bis 10 Werktagen.",
+ "r17": "Zahlungen",
+ "r18": "Zahlungen werden von Stripe abgewickelt. Ihre Kartendaten werden von AI Interview Chat nie gespeichert. Sie können Ihre Karte aktualisieren und Rechnungen unter Abo verwalten herunterladen."
+});

@@ -429,3 +429,25 @@ AIIC_I18N.add("pl", {
  "h99": "Wpływ",
  "h100": "Trafność"
 });
+
+// refund policy
+AIIC_I18N.add("pl", {
+ "r1": "Polityka zwrotów — AI Interview Chat",
+ "r2": "Polityka zwrotów",
+ "r3": "Ostatnia aktualizacja: 1 grudnia 2026",
+ "r4": "Ta polityka dotyczy płatnego planu Pro dla firm. Próbne rozmowy i bezpłatny plan firmowy nic nie kosztują, więc nie ma czego zwracać.",
+ "r5": "Anuluj w dowolnym momencie",
+ "r6": "Możesz anulować Pro w dowolnej chwili w sekcji Płatności i plan → Zarządzaj subskrypcją. Po anulowaniu zachowujesz Pro do końca już opłaconego okresu. Potem konto wraca do planu bezpłatnego i nie są pobierane kolejne opłaty.",
+ "r7": "Zwrot w ciągu 7 dni od pierwszej płatności",
+ "r8": "Jeśli Pro Ci nie odpowiada, poproś o zwrot w ciągu 7 dni od pierwszej płatności, a zwrócimy ją w całości. Dotyczy to planów miesięcznych i rocznych.",
+ "r9": "Po 7 dniach",
+ "r10": "Plan miesięczny: odnowienia nie są zwracane, ale możesz anulować przed kolejnym odnowieniem, aby go uniknąć.",
+ "r11": "Plan roczny: po pierwszych 7 dniach nie zwracamy pozostałych miesięcy, a Pro zachowujesz do końca roku.",
+ "r12": "Pomyłki i podwójne obciążenia",
+ "r13": "Jeśli pobrano opłatę dwukrotnie, po anulowaniu lub w niewłaściwej kwocie, powiedz nam — poprawimy to i zwrócimy różnicę.",
+ "r14": "Jak poprosić o zwrot",
+ "r15": "Napisz do nas na adres",
+ "r16": ". Podaj e-mail konta firmowego i datę obciążenia. Zatwierdzone zwroty wracają na pierwotną kartę przez Stripe i zwykle pojawiają się w ciągu 5–10 dni roboczych, zależnie od banku.",
+ "r17": "Płatności",
+ "r18": "Płatności przetwarza Stripe. AI Interview Chat nigdy nie przechowuje danych Twojej karty. Kartę możesz zaktualizować, a faktury pobrać w sekcji Zarządzaj subskrypcją."
+});

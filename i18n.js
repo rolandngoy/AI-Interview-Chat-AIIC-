@@ -462,7 +462,25 @@
  "h97": "Structure",
  "h98": "Clarity",
  "h99": "Impact",
- "h100": "Relevance"
+ "h100": "Relevance",
+ "r1": "Refund policy — AI Interview Chat",
+ "r2": "Refund policy",
+ "r3": "Last updated December 1, 2026",
+ "r4": "This policy covers the paid Pro plan for companies. Practice interviews and the Free company plan cost nothing, so there is nothing to refund.",
+ "r5": "Cancel anytime",
+ "r6": "You can cancel Pro at any time from Billing & Plan → Manage subscription. When you cancel, you keep Pro until the end of the period you already paid for. After that your account returns to the Free plan, and you are not charged again.",
+ "r7": "7-day refund on your first payment",
+ "r8": "If you are not happy with Pro, ask for a refund within 7 days of your first payment and we will refund that payment in full. This applies to both monthly and annual plans.",
+ "r9": "After 7 days",
+ "r10": "Monthly plan: renewals are not refunded, but you can cancel before the next renewal to avoid it.",
+ "r11": "Annual plan: after the first 7 days we do not refund the remaining months, and you keep Pro until the year ends.",
+ "r12": "Mistakes and double charges",
+ "r13": "If you were charged twice, charged after you cancelled, or charged the wrong amount, tell us and we will correct it and refund the difference.",
+ "r14": "How to ask for a refund",
+ "r15": "Email us at",
+ "r16": ". Include the email of your company account and the date of the charge. Approved refunds go back to the original card through Stripe and usually appear within 5 to 10 business days, depending on your bank.",
+ "r17": "Payments",
+ "r18": "Payments are processed by Stripe. Your card details are never stored by AI Interview Chat. You can update your card and download invoices from Manage subscription."
 };
   const dicts = { en: EN };
   let current = 'en';

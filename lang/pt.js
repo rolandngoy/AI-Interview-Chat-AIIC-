@@ -429,3 +429,25 @@ AIIC_I18N.add("pt", {
  "h99": "Impacto",
  "h100": "Relevância"
 });
+
+// refund policy
+AIIC_I18N.add("pt", {
+ "r1": "Política de reembolso — AI Interview Chat",
+ "r2": "Política de reembolso",
+ "r3": "Última atualização em 1º de dezembro de 2026",
+ "r4": "Esta política cobre o plano Pro pago para empresas. As entrevistas de prática e o plano gratuito para empresas não custam nada, então não há nada a reembolsar.",
+ "r5": "Cancele quando quiser",
+ "r6": "Você pode cancelar o Pro a qualquer momento em Cobrança e plano → Gerenciar assinatura. Ao cancelar, você mantém o Pro até o fim do período já pago. Depois disso, sua conta volta ao plano gratuito e você não é cobrado novamente.",
+ "r7": "Reembolso de 7 dias no primeiro pagamento",
+ "r8": "Se você não estiver satisfeito com o Pro, peça o reembolso em até 7 dias após o primeiro pagamento e devolveremos esse pagamento integralmente. Isso vale para planos mensais e anuais.",
+ "r9": "Após 7 dias",
+ "r10": "Plano mensal: as renovações não são reembolsadas, mas você pode cancelar antes da próxima renovação para evitá-la.",
+ "r11": "Plano anual: após os primeiros 7 dias não reembolsamos os meses restantes, e você mantém o Pro até o fim do ano.",
+ "r12": "Erros e cobranças duplicadas",
+ "r13": "Se você foi cobrado duas vezes, cobrado após cancelar ou cobrado com o valor errado, avise-nos e corrigiremos e reembolsaremos a diferença.",
+ "r14": "Como pedir um reembolso",
+ "r15": "Escreva para",
+ "r16": ". Informe o e-mail da conta da sua empresa e a data da cobrança. Reembolsos aprovados voltam ao cartão original via Stripe e costumam aparecer em 5 a 10 dias úteis, dependendo do seu banco.",
+ "r17": "Pagamentos",
+ "r18": "Os pagamentos são processados pelo Stripe. Os dados do seu cartão nunca são armazenados pelo AI Interview Chat. Você pode atualizar seu cartão e baixar faturas em Gerenciar assinatura."
+});

@@ -429,3 +429,25 @@ AIIC_I18N.add("es", {
  "h99": "Impacto",
  "h100": "Relevancia"
 });
+
+// refund policy
+AIIC_I18N.add("es", {
+ "r1": "Política de reembolso — AI Interview Chat",
+ "r2": "Política de reembolso",
+ "r3": "Última actualización: 1 de diciembre de 2026",
+ "r4": "Esta política cubre el plan Pro de pago para empresas. Las entrevistas de práctica y el plan gratuito para empresas no cuestan nada, así que no hay nada que reembolsar.",
+ "r5": "Cancela cuando quieras",
+ "r6": "Puedes cancelar Pro en cualquier momento desde Facturación y plan → Administrar suscripción. Al cancelar, conservas Pro hasta el final del período que ya pagaste. Después, tu cuenta vuelve al plan gratuito y no se te cobra de nuevo.",
+ "r7": "Reembolso de 7 días en tu primer pago",
+ "r8": "Si no estás conforme con Pro, solicita un reembolso dentro de los 7 días posteriores a tu primer pago y te devolveremos ese pago por completo. Esto se aplica a los planes mensuales y anuales.",
+ "r9": "Después de 7 días",
+ "r10": "Plan mensual: las renovaciones no se reembolsan, pero puedes cancelar antes de la siguiente renovación para evitarla.",
+ "r11": "Plan anual: pasados los primeros 7 días no reembolsamos los meses restantes, y conservas Pro hasta que termine el año.",
+ "r12": "Errores y cobros duplicados",
+ "r13": "Si se te cobró dos veces, se te cobró después de cancelar o se te cobró un importe incorrecto, avísanos y lo corregiremos y te reembolsaremos la diferencia.",
+ "r14": "Cómo solicitar un reembolso",
+ "r15": "Escríbenos a",
+ "r16": ". Incluye el correo de tu cuenta de empresa y la fecha del cargo. Los reembolsos aprobados vuelven a la tarjeta original a través de Stripe y suelen aparecer en 5 a 10 días hábiles, según tu banco.",
+ "r17": "Pagos",
+ "r18": "Los pagos los procesa Stripe. AI Interview Chat nunca almacena los datos de tu tarjeta. Puedes actualizar tu tarjeta y descargar facturas desde Administrar suscripción."
+});
