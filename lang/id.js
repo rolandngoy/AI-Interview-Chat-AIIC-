@@ -451,3 +451,19 @@ AIIC_I18N.add("id", {
  "r17": "Pembayaran",
  "r18": "Pembayaran diproses oleh Stripe. Data kartu Anda tidak pernah disimpan oleh AI Interview Chat. Anda dapat memperbarui kartu dan mengunduh faktur dari Kelola langganan."
 });
+
+// feedback button
+AIIC_I18N.add("id", {
+ "f1": "Masukan",
+ "f2": "Kirim masukan",
+ "f3": "Beri tahu kami pendapat Anda: apa yang berhasil, apa yang tidak, dan apa yang ingin Anda lihat.",
+ "f4": "Ketik masukan Anda di sini",
+ "f5": "Email Anda (opsional, agar kami bisa membalas)",
+ "f6": "Kirim",
+ "f7": "Batal",
+ "f8": "Mengirim…",
+ "f9": "Terima kasih! Masukan Anda telah terkirim.",
+ "f10": "Masukan Anda tidak dapat dikirim. Silakan coba lagi.",
+ "f11": "Tulis masukan Anda terlebih dahulu.",
+ "f12": "Terlalu banyak pesan. Silakan coba lagi nanti."
+});

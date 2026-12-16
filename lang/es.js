@@ -451,3 +451,19 @@ AIIC_I18N.add("es", {
  "r17": "Pagos",
  "r18": "Los pagos los procesa Stripe. AI Interview Chat nunca almacena los datos de tu tarjeta. Puedes actualizar tu tarjeta y descargar facturas desde Administrar suscripción."
 });
+
+// feedback button
+AIIC_I18N.add("es", {
+ "f1": "Comentarios",
+ "f2": "Enviar comentarios",
+ "f3": "Cuéntanos qué piensas: qué funciona, qué no y qué te gustaría ver.",
+ "f4": "Escribe aquí tus comentarios",
+ "f5": "Tu correo (opcional, para poder responderte)",
+ "f6": "Enviar",
+ "f7": "Cancelar",
+ "f8": "Enviando…",
+ "f9": "¡Gracias! Se enviaron tus comentarios.",
+ "f10": "No se pudieron enviar tus comentarios. Inténtalo de nuevo.",
+ "f11": "Primero escribe tus comentarios.",
+ "f12": "Demasiados mensajes. Inténtalo de nuevo más tarde."
+});

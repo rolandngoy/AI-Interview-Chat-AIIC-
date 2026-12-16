@@ -451,3 +451,19 @@ AIIC_I18N.add("it", {
  "r17": "Pagamenti",
  "r18": "I pagamenti sono elaborati da Stripe. I dati della tua carta non vengono mai memorizzati da AI Interview Chat. Puoi aggiornare la carta e scaricare le fatture da Gestisci abbonamento."
 });
+
+// feedback button
+AIIC_I18N.add("it", {
+ "f1": "Feedback",
+ "f2": "Invia feedback",
+ "f3": "Dicci cosa ne pensi: cosa funziona, cosa no e cosa vorresti vedere.",
+ "f4": "Scrivi qui il tuo feedback",
+ "f5": "La tua e-mail (facoltativa, per poterti rispondere)",
+ "f6": "Invia",
+ "f7": "Annulla",
+ "f8": "Invio in corso…",
+ "f9": "Grazie! Il tuo feedback è stato inviato.",
+ "f10": "Impossibile inviare il feedback. Riprova.",
+ "f11": "Scrivi prima il tuo feedback.",
+ "f12": "Troppi messaggi. Riprova più tardi."
+});

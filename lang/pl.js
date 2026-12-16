@@ -451,3 +451,19 @@ AIIC_I18N.add("pl", {
  "r17": "Płatności",
  "r18": "Płatności przetwarza Stripe. AI Interview Chat nigdy nie przechowuje danych Twojej karty. Kartę możesz zaktualizować, a faktury pobrać w sekcji Zarządzaj subskrypcją."
 });
+
+// feedback button
+AIIC_I18N.add("pl", {
+ "f1": "Opinia",
+ "f2": "Wyślij opinię",
+ "f3": "Powiedz nam, co myślisz: co działa, co nie i co chciałbyś zobaczyć.",
+ "f4": "Wpisz tutaj swoją opinię",
+ "f5": "Twój e-mail (opcjonalnie, abyśmy mogli odpowiedzieć)",
+ "f6": "Wyślij",
+ "f7": "Anuluj",
+ "f8": "Wysyłanie…",
+ "f9": "Dziękujemy! Twoja opinia została wysłana.",
+ "f10": "Nie udało się wysłać opinii. Spróbuj ponownie.",
+ "f11": "Najpierw napisz swoją opinię.",
+ "f12": "Zbyt wiele wiadomości. Spróbuj ponownie później."
+});

@@ -451,3 +451,19 @@ AIIC_I18N.add("de", {
  "r17": "Zahlungen",
  "r18": "Zahlungen werden von Stripe abgewickelt. Ihre Kartendaten werden von AI Interview Chat nie gespeichert. Sie können Ihre Karte aktualisieren und Rechnungen unter Abo verwalten herunterladen."
 });
+
+// feedback button
+AIIC_I18N.add("de", {
+ "f1": "Feedback",
+ "f2": "Feedback senden",
+ "f3": "Sagen Sie uns, was Sie denken: was funktioniert, was nicht und was Sie sich wünschen.",
+ "f4": "Schreiben Sie hier Ihr Feedback",
+ "f5": "Ihre E-Mail (optional, damit wir antworten können)",
+ "f6": "Senden",
+ "f7": "Abbrechen",
+ "f8": "Wird gesendet…",
+ "f9": "Danke! Ihr Feedback wurde gesendet.",
+ "f10": "Ihr Feedback konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+ "f11": "Bitte schreiben Sie zuerst Ihr Feedback.",
+ "f12": "Zu viele Nachrichten. Bitte versuchen Sie es später erneut."
+});

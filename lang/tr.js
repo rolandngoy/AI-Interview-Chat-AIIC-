@@ -451,3 +451,19 @@ AIIC_I18N.add("tr", {
  "r17": "Ödemeler",
  "r18": "Ödemeler Stripe tarafından işlenir. Kart bilgileriniz AI Interview Chat tarafından asla saklanmaz. Kartınızı güncelleyebilir ve faturaları Aboneliği yönet bölümünden indirebilirsiniz."
 });
+
+// feedback button
+AIIC_I18N.add("tr", {
+ "f1": "Geri bildirim",
+ "f2": "Geri bildirim gönder",
+ "f3": "Ne düşündüğünüzü bize söyleyin: neyin işe yaradığını, neyin yaramadığını ve neler görmek istediğinizi.",
+ "f4": "Geri bildiriminizi buraya yazın",
+ "f5": "E-postanız (isteğe bağlı, size yanıt verebilmemiz için)",
+ "f6": "Gönder",
+ "f7": "İptal",
+ "f8": "Gönderiliyor…",
+ "f9": "Teşekkürler! Geri bildiriminiz gönderildi.",
+ "f10": "Geri bildiriminiz gönderilemedi. Lütfen tekrar deneyin.",
+ "f11": "Lütfen önce geri bildiriminizi yazın.",
+ "f12": "Çok fazla mesaj. Lütfen daha sonra tekrar deneyin."
+});

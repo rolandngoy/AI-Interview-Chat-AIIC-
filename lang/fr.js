@@ -451,3 +451,19 @@ AIIC_I18N.add("fr", {
  "r17": "Paiements",
  "r18": "Les paiements sont traités par Stripe. AI Interview Chat ne conserve jamais les données de votre carte. Vous pouvez mettre à jour votre carte et télécharger vos factures depuis Gérer l'abonnement."
 });
+
+// feedback button
+AIIC_I18N.add("fr", {
+ "f1": "Avis",
+ "f2": "Envoyer un avis",
+ "f3": "Dites-nous ce que vous pensez : ce qui fonctionne, ce qui ne va pas et ce que vous aimeriez voir.",
+ "f4": "Écrivez votre avis ici",
+ "f5": "Votre e-mail (facultatif, pour que nous puissions répondre)",
+ "f6": "Envoyer",
+ "f7": "Annuler",
+ "f8": "Envoi…",
+ "f9": "Merci ! Votre avis a été envoyé.",
+ "f10": "Impossible d'envoyer votre avis. Veuillez réessayer.",
+ "f11": "Veuillez d'abord écrire votre avis.",
+ "f12": "Trop de messages. Veuillez réessayer plus tard."
+});

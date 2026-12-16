@@ -480,7 +480,19 @@
  "r15": "Email us at",
  "r16": ". Include the email of your company account and the date of the charge. Approved refunds go back to the original card through Stripe and usually appear within 5 to 10 business days, depending on your bank.",
  "r17": "Payments",
- "r18": "Payments are processed by Stripe. Your card details are never stored by AI Interview Chat. You can update your card and download invoices from Manage subscription."
+ "r18": "Payments are processed by Stripe. Your card details are never stored by AI Interview Chat. You can update your card and download invoices from Manage subscription.",
+ "f1": "Feedback",
+ "f2": "Send feedback",
+ "f3": "Tell us what you think: what works, what doesn't, and what you would like to see.",
+ "f4": "Type your feedback here",
+ "f5": "Your email (optional, so we can reply)",
+ "f6": "Send",
+ "f7": "Cancel",
+ "f8": "Sending…",
+ "f9": "Thank you! Your feedback was sent.",
+ "f10": "Could not send your feedback. Please try again.",
+ "f11": "Please write your feedback first.",
+ "f12": "Too many messages. Please try again later."
 };
   const dicts = { en: EN };
   let current = 'en';

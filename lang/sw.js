@@ -451,3 +451,19 @@ AIIC_I18N.add("sw", {
  "r17": "Malipo",
  "r18": "Malipo huchakatwa na Stripe. Taarifa za kadi yako hazihifadhiwi kamwe na AI Interview Chat. Unaweza kusasisha kadi yako na kupakua ankara kutoka Dhibiti usajili."
 });
+
+// feedback button
+AIIC_I18N.add("sw", {
+ "f1": "Maoni",
+ "f2": "Tuma maoni",
+ "f3": "Tuambie unachofikiri: kipi kinafanya kazi, kipi hakifanyi, na nini ungependa kuona.",
+ "f4": "Andika maoni yako hapa",
+ "f5": "Barua pepe yako (hiari, ili tuweze kujibu)",
+ "f6": "Tuma",
+ "f7": "Ghairi",
+ "f8": "Inatuma…",
+ "f9": "Asante! Maoni yako yametumwa.",
+ "f10": "Maoni yako hayakuweza kutumwa. Tafadhali jaribu tena.",
+ "f11": "Tafadhali andika maoni yako kwanza.",
+ "f12": "Ujumbe mwingi sana. Tafadhali jaribu tena baadaye."
+});

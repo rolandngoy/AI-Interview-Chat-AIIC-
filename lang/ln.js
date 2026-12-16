@@ -451,3 +451,19 @@ AIIC_I18N.add("ln", {
  "r17": "Kofuta",
  "r18": "Kofuta esalemaka na Stripe. AI Interview Chat ebombaka makambo ya carte na yo soko moko te. Okoki kobongola carte na yo mpe kozwa ba facture na Kokamba abonnement."
 });
+
+// feedback button
+AIIC_I18N.add("ln", {
+ "f1": "Makanisi",
+ "f2": "Tinda makanisi",
+ "f3": "Loba na biso oyo ozali kokanisa: oyo esalaka malamu, oyo esalaka malamu te, mpe oyo olingi komona.",
+ "f4": "Koma makanisi na yo awa",
+ "f5": "E-mail na yo (soki olingi, mpo tózongisela yo)",
+ "f6": "Tinda",
+ "f7": "Tika",
+ "f8": "Ezali kotinda…",
+ "f9": "Matondi! Makanisi na yo etindami.",
+ "f10": "Makanisi na yo etindamaki te. Meká lisusu.",
+ "f11": "Koma liboso makanisi na yo.",
+ "f12": "Ba message ezali mingi mpenza. Meká lisusu nsima."
+});

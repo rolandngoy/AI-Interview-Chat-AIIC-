@@ -451,3 +451,19 @@ AIIC_I18N.add("pt", {
  "r17": "Pagamentos",
  "r18": "Os pagamentos são processados pelo Stripe. Os dados do seu cartão nunca são armazenados pelo AI Interview Chat. Você pode atualizar seu cartão e baixar faturas em Gerenciar assinatura."
 });
+
+// feedback button
+AIIC_I18N.add("pt", {
+ "f1": "Feedback",
+ "f2": "Enviar feedback",
+ "f3": "Conte o que você pensa: o que funciona, o que não funciona e o que gostaria de ver.",
+ "f4": "Digite seu feedback aqui",
+ "f5": "Seu e-mail (opcional, para podermos responder)",
+ "f6": "Enviar",
+ "f7": "Cancelar",
+ "f8": "Enviando…",
+ "f9": "Obrigado! Seu feedback foi enviado.",
+ "f10": "Não foi possível enviar seu feedback. Tente novamente.",
+ "f11": "Escreva seu feedback primeiro.",
+ "f12": "Muitas mensagens. Tente novamente mais tarde."
+});

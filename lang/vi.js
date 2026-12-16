@@ -451,3 +451,19 @@ AIIC_I18N.add("vi", {
  "r17": "Thanh toán",
  "r18": "Thanh toán được xử lý bởi Stripe. AI Interview Chat không bao giờ lưu thông tin thẻ của bạn. Bạn có thể cập nhật thẻ và tải hóa đơn từ Quản lý đăng ký."
 });
+
+// feedback button
+AIIC_I18N.add("vi", {
+ "f1": "Phản hồi",
+ "f2": "Gửi phản hồi",
+ "f3": "Hãy cho chúng tôi biết bạn nghĩ gì: điều gì hiệu quả, điều gì chưa, và bạn muốn thấy điều gì.",
+ "f4": "Nhập phản hồi của bạn tại đây",
+ "f5": "Email của bạn (không bắt buộc, để chúng tôi có thể trả lời)",
+ "f6": "Gửi",
+ "f7": "Hủy",
+ "f8": "Đang gửi…",
+ "f9": "Cảm ơn bạn! Phản hồi của bạn đã được gửi.",
+ "f10": "Không thể gửi phản hồi. Vui lòng thử lại.",
+ "f11": "Vui lòng viết phản hồi trước.",
+ "f12": "Quá nhiều tin nhắn. Vui lòng thử lại sau."
+});
